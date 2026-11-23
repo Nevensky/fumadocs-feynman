@@ -35,6 +35,7 @@
     "*.css"
   ],
   "files": [
+    "cli",
     "src",
     "react",
     "remark",
@@ -44,6 +45,9 @@
     "CHANGELOG.md",
     "LICENSE"
   ],
+  "bin": {
+    "fumadocs-feynman": "cli/index.js"
+  },
   "exports": {
     ".": {
       "types": "./types/index.d.ts",

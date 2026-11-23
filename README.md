@@ -19,50 +19,61 @@ and every example.
 
 ## Install
 
-Install it from GitHub, as it is not published to npm:
+In the folder of your fumadocs site, run:
 
 ```bash
-npm install github:Nevensky/fumadocs-feynman --allow-git=root
+npx --allow-git=root github:Nevensky/fumadocs-feynman init
 ```
 
-npm 12 refuses packages from git without `--allow-git=root`, so also put `allow-git=root` in the project's `.npmrc` to
-keep later installs working. Earlier versions of npm need neither. The
-[installation guide](https://nevensky.github.io/fumadocs-feynman/docs/installation) has the commands for pnpm, yarn
-and bun.
+`init` installs the package with your site's package manager, adds the remark plugin to its MDX options and the
+`Feynman` component to its MDX components, and prints each change as a diff. With pnpm,
+`pnpm dlx github:Nevensky/fumadocs-feynman init` does the same, and with bun,
+`bunx github:Nevensky/fumadocs-feynman init`. The package comes from GitHub, as it is not published to npm. npm 12
+refuses that unless allowed, which is what `--allow-git=root` does; earlier versions of npm ignore it.
 
-It needs Node 18 or later and a fumadocs site with fumadocs-mdx 11 or later. React is an optional peer: version 18 or
-19 works, and with 19 the component puts its stylesheet in `<head>` by itself.
+It needs Node 18 or later and a fumadocs site with fumadocs-mdx 11 or later; if you have no site yet,
+`npm create fumadocs-app` makes one. React is an optional peer: version 18 or 19 works, and with 19 the component puts
+its stylesheet in `<head>` by itself.
 
-## Set up
+### By hand
 
-Add the remark plugin. With fumadocs-mdx 15, in `lib/source.ts`:
+These are the changes `init` makes. First install the package:
+`npm install github:Nevensky/fumadocs-feynman --allow-git=root` (the
+[installation guide](https://nevensky.github.io/fumadocs-feynman/docs/installation#set-up-by-hand) has the commands
+for pnpm, yarn and bun). Then add the remark plugin. With fumadocs-mdx 15, in `lib/source.ts`:
 
-```ts
-import { defineDocs } from 'fumadocs-mdx/macro';
-import { applyMdxPreset } from 'fumadocs-mdx/config';
-import { remarkFeynman } from 'fumadocs-feynman/remark';
+```diff
+  import { defineDocs } from 'fumadocs-mdx/macro';
++ import { applyMdxPreset } from 'fumadocs-mdx/config';
++ import { remarkFeynman } from 'fumadocs-feynman/remark';
 
-const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // a collection-level mdxOptions replaces the defaults, so wrap it in applyMdxPreset
-    mdxOptions: applyMdxPreset({ remarkPlugins: (defaults) => [remarkFeynman, ...defaults] }),
-  },
-});
+  const docs = defineDocs({
+    dir: 'content/docs',
+    docs: {
++     mdxOptions: applyMdxPreset({
++       remarkPlugins: (defaults) => [remarkFeynman, ...defaults],
++     }),
+      schema: pageSchema,
 ```
 
-With fumadocs-mdx 11–14, add it in `source.config.ts`:
+A collection-level `mdxOptions` replaces fumadocs' defaults, so it goes through `applyMdxPreset`, which keeps them. With
+fumadocs-mdx 11–14, add the plugin in `source.config.ts` instead:
 `defineConfig({ mdxOptions: { remarkPlugins: [remarkFeynman] } })`.
 
 Then register the component, in `components/mdx.tsx`:
 
-```tsx
-import defaultMdxComponents from 'fumadocs-ui/mdx';
-import { Feynman } from 'fumadocs-feynman/react';
+```diff
+  import defaultMdxComponents from 'fumadocs-ui/mdx';
+  import type { MDXComponents } from 'mdx/types';
++ import { Feynman } from 'fumadocs-feynman/react';
 
-export function getMDXComponents(components) {
-  return { ...defaultMdxComponents, Feynman, ...components };
-}
+  export function getMDXComponents(components?: MDXComponents) {
+    return {
+      ...defaultMdxComponents,
++     Feynman,
+      ...components,
+    } satisfies MDXComponents;
+  }
 ```
 
 ## Write a diagram
@@ -97,12 +108,16 @@ comes in two tabs: **Template**, as written, and **By hand**, written out vertex
   left to right.
 - **Checked at build time**: an error names the file and line and suggests the fix. `strict: true` fails the build.
 - **Theme-aware**: every colour is a CSS variable that follows fumadocs' light and dark themes.
+- **Set up in one command**: `init` installs the package and adds it to a site's MDX setup, and shows the diff.
 - **Outside fumadocs** too: `render()` returns HTML and standalone SVG, and `expand()` writes a template out by hand.
 
-## Development
+## Working on fumadocs-feynman
+
+These commands are for working on the package and its documentation in a clone of this repository. A site that uses
+the package needs none of them: see [Install](#install).
 
 ```bash
-npm test             # the renderer, the language, every example and the error reporting
+npm test             # the renderer, the language, every example, the error reporting and init's edits
 npm run docs:install # the documentation site in docs/, which uses this package from the repository
 npm run docs:dev     # serve the docs at http://localhost:3000
 npm run docs:build   # build them (DOCS_EXPORT=1 builds a static site into docs/out)
@@ -113,6 +128,7 @@ npm run docs:gen     # regenerate the Examples pages and the template reference
 | --- | --- |
 | `src/` | the renderer: `parse.js` (the language), `templates.js`, `expand.js` (By hand), `render.js` (SVG), `geometry.js`, `text.js` (labels), `theme.js` |
 | `react/`, `remark/`, `types/`, `style.css` | the fumadocs integration and its type declarations |
+| `cli/` | `fumadocs-feynman init`: `init.js` installs and reports, `edit.js` makes the changes to a site's files |
 | `examples/examples.js` | the examples, shared by the tests, the docs and the gallery |
 | `test/run.mjs` | the tests; `test/shots.mjs` renders every example to PNG, light and dark |
 | `docs/` | the documentation site (fumadocs on Next.js) |

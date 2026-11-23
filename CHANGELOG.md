@@ -2,6 +2,18 @@
 
 All notable changes to fumadocs-feynman are listed here. The project follows [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- **`init` sets a site up in one command.** `npx --allow-git=root github:Nevensky/fumadocs-feynman init` (or
+  `pnpm dlx` / `bunx`) installs the package with the site's package manager, adds `remarkFeynman` to the MDX options
+  (`lib/source.ts` with fumadocs-mdx 15, `source.config.ts` with 11–14) and `Feynman` to the MDX components
+  (`components/mdx.tsx`), and prints each change as a diff. It inserts lines and leaves the rest of each file as it
+  was, a second run changes nothing, and a file it cannot read is left alone with a link to the manual steps. With
+  npm 12 it adds `allow-git=root` to `.npmrc`, and with Yarn 4 it approves the repository in `.yarnrc.yml`, so that
+  later installs work too. `--dry-run` shows the changes without making them.
+- **Installation guide** rewritten around `init`. The manual steps follow it as diffs of the files a fumadocs site has
+  already, so that it is clear what to add.
+
 ## 0.1.0
 
 The first release.

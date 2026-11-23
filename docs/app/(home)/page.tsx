@@ -48,7 +48,7 @@ export default function HomePage() {
         </div>
         <p className="mt-6">
           <code className="inline-block max-w-full rounded-lg border bg-fd-card px-4 py-2 font-mono text-sm [overflow-wrap:anywhere]">
-            npm install github:Nevensky/fumadocs-feynman --allow-git=root
+            npx --allow-git=root github:Nevensky/fumadocs-feynman init
           </code>
         </p>
       </section>

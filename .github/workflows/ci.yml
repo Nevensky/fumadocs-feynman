@@ -57,6 +57,15 @@ jobs:
             if (r.errors.length || !r.svg.startsWith('<svg') || !html.includes('<svg') || typeof remarkFeynman !== 'function' || !expand('fock')) process.exit(1);
             console.log('the packed package installs, imports and renders');
           "
+      - name: Run init from the packed package on the files of a fumadocs site
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/lib" "$RUNNER_TEMP/site/components" && cd "$RUNNER_TEMP/site"
+          echo '{ "private": true, "dependencies": { "fumadocs-core": "16", "fumadocs-mdx": "15", "fumadocs-ui": "16", "react": "19" } }' > package.json
+          printf "import { defineDocs } from 'fumadocs-mdx/macro';\n\nconst docs = defineDocs({\n  dir: 'content/docs',\n  docs: {\n    async: true,\n  },\n});\n" > lib/source.ts
+          printf "import defaultMdxComponents from 'fumadocs-ui/mdx';\n\nexport function getMDXComponents(components) {\n  return {\n    ...defaultMdxComponents,\n    ...components,\n  };\n}\n" > components/mdx.tsx
+          npx --yes -p "$(ls "$RUNNER_TEMP"/fumadocs-feynman-*.tgz)" fumadocs-feynman init --no-install
+          grep -q "remarkPlugins: (defaults) => \[remarkFeynman, ...defaults\]" lib/source.ts
+          grep -q "^    Feynman,$" components/mdx.tsx
 
   docs:
     name: Docs

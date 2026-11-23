@@ -633,5 +633,197 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(p.errors.some((e) => /operator "\+" has no term/.test(e.message)), 'dangling operator');
 }
 
+// ---- init: the edits it makes to a fumadocs site ----
+{
+  const { addRemarkPlugin, addComponent, EditError } = await import('../cli/edit.js');
+  const { init, findFiles, detectPackageManager, installCommand, diff, SPEC } = await import('../cli/init.js');
+  const fs = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const { stripTypeScriptTypes } = await import('node:module');
+  const scratch = fs.mkdtempSync(join(tmpdir(), 'feynman-init-'));
+  // an edited file must still parse: where Node can strip TypeScript (22.13 and later), node --check reads the result
+  let parsed = 0;
+  const parses = (code, name) => {
+    if (!stripTypeScriptTypes) return true;
+    const emit = process.emitWarning;
+    process.emitWarning = () => {};
+    try {
+      const file = join(scratch, `check-${parsed++}.mjs`);
+      fs.writeFileSync(file, stripTypeScriptTypes(code));
+      const r = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+      if (r.status !== 0) console.error(name, r.stderr);
+      return r.status === 0;
+    } catch (e) {
+      console.error(name, e.message);
+      return false;
+    } finally {
+      process.emitWarning = emit;
+    }
+  };
+  const refuses = (fn, src, re) => { try { fn(src); return false; } catch (e) { return e instanceof EditError && re.test(e.message); } };
+
+  // the templates of create-fumadocs-app 16 (Next.js; React Router has docs: { async: true, ... })
+  const NEXT_SOURCE = `import { llms, loader } from 'fumadocs-core/source';
+import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
+import { docsRoute } from './shared';
+import { defineDocs } from 'fumadocs-mdx/macro';
+import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
+
+const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    schema: pageSchema,
+    postprocess: {
+      includeProcessedMarkdown: true,
+    },
+  },
+  meta: {
+    schema: metaSchema,
+  },
+});
+
+// See https://fumadocs.dev/docs/headless/source-api for more info
+export const source = loader({
+  baseUrl: docsRoute,
+  source: docs.toFumadocsSource(),
+  plugins: [lucideIconsPlugin()],
+});
+
+export const docsLlms = llms(source, {
+  renderPage: async (page) => \`# \${page.data.title} (\${page.url})
+
+\${await page.data.getText('processed')}\`,
+  // link to the files under \`/llms.mdx\`
+  renderUrl: (item) => (/^\\/.*\\.(md|txt)$/.test(item.url) ? \`/llms.mdx\${item.url}\` : item.url),
+});
+`;
+  const nextSource = addRemarkPlugin(NEXT_SOURCE);
+  ok(nextSource.changed && nextSource.code === NEXT_SOURCE
+    .replace("schema';\n", "schema';\nimport { applyMdxPreset } from 'fumadocs-mdx/config';\nimport { remarkFeynman } from 'fumadocs-feynman/remark';\n")
+    .replace('  docs: {\n', '  docs: {\n    mdxOptions: applyMdxPreset({\n      remarkPlugins: (defaults) => [remarkFeynman, ...defaults],\n    }),\n'),
+  `init: the Next.js template's lib/source.ts gets the plugin through applyMdxPreset\n${nextSource.code}`);
+  ok(parses(nextSource.code, 'lib/source.ts'), 'init: the edited lib/source.ts parses');
+  ok(!addRemarkPlugin(nextSource.code).changed, 'init: a second run leaves lib/source.ts as it is');
+  const rr = addRemarkPlugin("import { defineDocs } from 'fumadocs-mdx/macro';\n\nexport const docs = defineDocs({\n  dir: 'content/docs',\n  docs: {\n    async: true,\n  },\n});\n");
+  ok(rr.code.includes('  docs: {\n    mdxOptions: applyMdxPreset({\n      remarkPlugins: (defaults) => [remarkFeynman, ...defaults],\n    }),\n    async: true,'), 'init: React Router\'s async docs get the plugin too');
+
+  const NEXT_COMPONENTS = `import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    ...components,
+  } satisfies MDXComponents;
+}
+
+export const useMDXComponents = getMDXComponents;
+
+declare global {
+  type MDXProvidedComponents = ReturnType<typeof getMDXComponents>;
+}
+`;
+  const comp = addComponent(NEXT_COMPONENTS);
+  ok(comp.changed && comp.code === NEXT_COMPONENTS
+    .replace("'mdx/types';\n", "'mdx/types';\nimport { Feynman } from 'fumadocs-feynman/react';\n")
+    .replace('    ...defaultMdxComponents,\n', '    ...defaultMdxComponents,\n    Feynman,\n'),
+  `init: components/mdx.tsx registers Feynman after the default components\n${comp.code}`);
+  ok(parses(comp.code, 'components/mdx.tsx') && !addComponent(comp.code).changed, 'init: the edited components/mdx.tsx parses, and a second run leaves it');
+
+  // source.config.ts of fumadocs-mdx 11 to 14: the global MDX options
+  const CLASSIC = `import { defineConfig, defineDocs, frontmatterSchema, metaSchema } from 'fumadocs-mdx/config';
+
+export const docs = defineDocs({
+  docs: {
+    schema: frontmatterSchema,
+  },
+  meta: {
+    schema: metaSchema,
+  },
+});
+
+export default defineConfig({
+  mdxOptions: {
+    // MDX options
+  },
+});
+`;
+  const classic = addRemarkPlugin(CLASSIC);
+  ok(classic.code === CLASSIC
+    .replace("config';\n", "config';\nimport { remarkFeynman } from 'fumadocs-feynman/remark';\n")
+    .replace('  mdxOptions: {\n', '  mdxOptions: {\n    remarkPlugins: [remarkFeynman],\n'),
+  `init: source.config.ts gets the plugin in its global MDX options\n${classic.code}`);
+  ok(parses(classic.code, 'source.config.ts'), 'init: the edited source.config.ts parses');
+  const cfg = (body) => addRemarkPlugin(`import { defineConfig } from 'fumadocs-mdx/config';\n\nexport default ${body};\n`).code;
+  ok(cfg('defineConfig()').includes('defineConfig({\n  mdxOptions: {\n    remarkPlugins: [remarkFeynman],\n  },\n})'), 'init: an empty defineConfig() gets MDX options');
+  ok(cfg("defineConfig({ lastModifiedTime: 'git' })").includes("defineConfig({ mdxOptions: { remarkPlugins: [remarkFeynman] }, lastModifiedTime: 'git' })"), 'init: a one-line defineConfig() stays on one line');
+  ok(cfg('defineConfig({\n  mdxOptions: {\n    remarkPlugins: [remarkMath],\n  },\n})').includes('remarkPlugins: [remarkFeynman, remarkMath]'), 'init: an existing remarkPlugins array gets the plugin first');
+  const own = addRemarkPlugin("import { defineConfig, defineDocs } from 'fumadocs-mdx/config';\n\nexport const docs = defineDocs({\n  docs: {\n    mdxOptions: {\n      remarkPlugins: [remarkMath],\n    },\n  },\n});\n\nexport default defineConfig();\n").code;
+  ok(own.includes('remarkPlugins: [remarkFeynman, remarkMath]') && own.includes('defineConfig();'), "init: a collection's own mdxOptions, which replaces the global ones, gets the plugin");
+
+  // fumadocs-mdx 15: existing MDX options, no docs, other shapes
+  const macro = (body, head = '') => addRemarkPlugin(`import { defineDocs } from 'fumadocs-mdx/macro';\n${head}\nconst docs = defineDocs(${body});\n`).code;
+  const preset = "import { applyMdxPreset } from 'fumadocs-mdx/config';\n";
+  const fnForm = macro('{\n  docs: {\n    mdxOptions: applyMdxPreset({ remarkPlugins: (v) => [remarkMath, ...v] }),\n  },\n}', preset);
+  ok(fnForm.includes('(v) => [remarkFeynman, remarkMath, ...v]') && fnForm.split('applyMdxPreset }').length === 2, 'init: an applyMdxPreset remarkPlugins function gets the plugin first, and no second import');
+  ok(macro('{ docs: { mdxOptions: applyMdxPreset({ rehypePlugins: [x] }) } }', preset).includes('applyMdxPreset({ remarkPlugins: (defaults) => [remarkFeynman, ...defaults], rehypePlugins: [x] })'), 'init: applyMdxPreset without remarkPlugins gets one');
+  ok(macro("{ dir: 'content/docs' }").includes("defineDocs({ docs: { mdxOptions: applyMdxPreset({ remarkPlugins: (defaults) => [remarkFeynman, ...defaults] }) }, dir: 'content/docs' })"), 'init: a defineDocs() without docs gets them');
+  const noDocs = macro("{\n  dir: 'content/docs',\n}");
+  ok(noDocs.includes("defineDocs({\n  docs: {\n    mdxOptions: applyMdxPreset({\n      remarkPlugins: (defaults) => [remarkFeynman, ...defaults],\n    }),\n  },\n  dir: 'content/docs',\n})") && parses(noDocs, 'no docs'), 'init: docs added on lines of their own');
+  const tabs = macro("{\n\tdir: 'content/docs',\n\tdocs: {\n\t\tschema: pageSchema,\n\t},\n}");
+  ok(tabs.includes('\tdocs: {\n\t\tmdxOptions: applyMdxPreset({\n\t\t\tremarkPlugins: (defaults) => [remarkFeynman, ...defaults],\n\t\t}),\n\t\tschema'), 'init: a file indented with tabs keeps its tabs');
+  const dq = addRemarkPlugin('import { defineDocs } from "fumadocs-mdx/macro"\n\nconst docs = defineDocs({ docs: {} })\n').code;
+  ok(dq.includes('import { applyMdxPreset } from "fumadocs-mdx/config"\nimport { remarkFeynman } from "fumadocs-feynman/remark"\n'), "init: new imports follow the file's quotes and missing semicolons");
+  const crlf = addRemarkPlugin(NEXT_SOURCE.replace(/\n/g, '\r\n')).code;
+  ok(!/[^\r]\n/.test(crlf) && crlf.replace(/\r\n/g, '\n') === nextSource.code, 'init: a file with CRLF line ends keeps them');
+  const tricky = macro("{ dir: 'x', docs: {} }", "// { a brace in a comment\n/* ) and ( */\nconst re = /[}{]/g, half = 1 / 2;\nconst t = `${'}'} ${ { a: 1 }.a } \\` ${`${'{'}`}`;\n");
+  ok(tricky.includes("docs: {\n  mdxOptions: applyMdxPreset({\n    remarkPlugins: (defaults) => [remarkFeynman, ...defaults],\n  }),\n} });") && parses(tricky, 'tricky'), 'init: brackets in comments, strings, template literals and regular expressions do not count');
+  ok(!addRemarkPlugin(fs.readFileSync(new URL('../docs/lib/source.ts', import.meta.url), 'utf8')).changed, "init: this site's lib/source.ts, with [remarkFeynman, { copy: true }], is set up already");
+  ok(refuses(addRemarkPlugin, "import { defineDocs } from 'fumadocs-mdx/macro';\nconst docs = defineDocs({ docs: { mdxOptions: myOptions } });\n", /mdxOptions is not an object/), 'init: leaves mdxOptions it cannot read alone');
+  ok(refuses(addRemarkPlugin, "import { defineDocs } from 'fumadocs-mdx/macro';\nconst docs = defineDocs({ docs: { compiler: 'satteri' } });\n", /satteri/), 'init: leaves the Sätteri compiler alone');
+  ok(refuses(addRemarkPlugin, "import { defineConfig } from 'fumadocs-mdx/config';\nexport default defineConfig({ mdxOptions: { remarkPlugins: plugins } });\n", /remarkPlugins is not an array/), 'init: leaves remarkPlugins it cannot read alone');
+  ok(refuses(addRemarkPlugin, "import { loader } from 'fumadocs-core/source';\n", /imports neither/), 'init: a file without a fumadocs-mdx config is left alone');
+
+  // other shapes of MDX components
+  const OLD = "import defaultMdxComponents from 'fumadocs-ui/mdx';\nimport type { MDXComponents } from 'mdx/types';\n\nexport function getMDXComponents(components?: MDXComponents): MDXComponents {\n  return {\n    ...defaultMdxComponents,\n    ...components,\n  };\n}\n";
+  ok(addComponent(OLD).code.includes('    ...defaultMdxComponents,\n    Feynman,\n    ...components,'), 'init: the older mdx-components.tsx');
+  const page = (attr) => addComponent(`import defaultMdxComponents from 'fumadocs-ui/mdx';\n\nexport default function Page() {\n  return <MDX components={${attr}} />;\n}\n`).code;
+  ok(page('{ ...defaultMdxComponents }').includes('{{ ...defaultMdxComponents, Feynman }}') && page('{ ...defaultMdxComponents, a: link }').includes('{{ ...defaultMdxComponents, Feynman, a: link }}'), 'init: components spread on one line, as older page.tsx files do');
+  const jsx = addComponent("import defaultMdxComponents from 'fumadocs-ui/mdx';\nimport { ImageZoom } from 'fumadocs-ui/components/image-zoom';\n\nexport function getMDXComponents(components) {\n  return {\n    ...defaultMdxComponents, // the defaults\n    img: (props) => <ImageZoom {...props} />,\n    Note: () => <p>Don't panic</p>,\n    ...components,\n  };\n}\n").code;
+  ok(jsx.includes('    ...defaultMdxComponents, // the defaults\n    Feynman,\n    img:'), 'init: JSX and a comment after the spread');
+  ok(addComponent("import defaultMdxComponents from 'fumadocs-ui/mdx';\nexport const components = {\n  ...other,\n  ...defaultMdxComponents\n};\n").code.includes('  ...defaultMdxComponents,\n  Feynman\n};'), 'init: a spread without a trailing comma');
+  ok(refuses(addComponent, "import { Callout } from 'fumadocs-ui/components/callout';\n", /no default import/) && refuses(addComponent, "import defaultMdxComponents from 'fumadocs-ui/mdx';\nexport default defaultMdxComponents;\n", /does not spread/), 'init: components it cannot find are left alone');
+
+  // init on a site: finding the files and the package manager, changing the files, and a second run
+  const site = join(scratch, 'site');
+  const put = (path, text) => { fs.mkdirSync(join(site, path, '..'), { recursive: true }); fs.writeFileSync(join(site, path), text); };
+  put('package.json', JSON.stringify({ dependencies: { 'fumadocs-core': '16', 'fumadocs-mdx': '15', 'fumadocs-ui': '16', react: '19' } }));
+  put('pnpm-lock.yaml', '');
+  put('lib/source.ts', NEXT_SOURCE);
+  put('components/mdx.tsx', NEXT_COMPONENTS);
+  put('node_modules/x/lib/source.ts', NEXT_SOURCE);
+  put('.source/index.ts', NEXT_SOURCE);
+  const found = findFiles(site);
+  ok(found.configs.length === 1 && found.configs[0].endsWith(join('lib', 'source.ts')) && found.components.length === 1, `init: finds lib/source.ts and components/mdx.tsx, and not node_modules or .source (${JSON.stringify(found)})`);
+  ok(detectPackageManager(site).name === 'pnpm' && detectPackageManager(join(site, 'lib'), {}).name === 'pnpm', 'init: the lockfile names the package manager, in the folder or one above');
+  const lines = [];
+  ok(init({ cwd: site, dryRun: true, out: (l) => lines.push(l) }) === 0 && fs.readFileSync(join(site, 'lib/source.ts'), 'utf8') === NEXT_SOURCE && lines.join('\n').includes('pnpm add github:'), 'init --dry-run shows the install and the changes, and writes nothing');
+  ok(init({ cwd: site, install: false, out: () => {} }) === 0 && fs.readFileSync(join(site, 'lib/source.ts'), 'utf8') === nextSource.code && fs.readFileSync(join(site, 'components/mdx.tsx'), 'utf8') === comp.code, 'init changes both files');
+  const again = [];
+  ok(init({ cwd: site, install: false, out: (l) => again.push(l) }) === 0 && again.filter((l) => /already/.test(l)).length === 2, 'a second init finds both files set up');
+  fs.rmSync(join(site, 'components'), { recursive: true });
+  const missing = [];
+  ok(init({ cwd: site, install: false, out: (l) => missing.push(l) }) === 1 && missing.join('\n').includes('installation#set-up-by-hand'), 'init without a components module says what to do by hand, and fails');
+  let notSite = false;
+  try { init({ cwd: join(site, 'lib'), out: () => {} }); } catch (e) { notSite = /no package.json/.test(e.message); }
+  ok(notSite, 'init outside a site says so');
+  const npm12 = installCommand('npm', '12.2.3', SPEC)[1], npm11 = installCommand('npm', '11.0.0', SPEC)[1];
+  ok(npm12.includes('--allow-git=root') && !npm11.includes('--allow-git=root') && installCommand('yarn', '4.19.0', SPEC)[1][1] === `fumadocs-feynman@${SPEC}`, 'init: npm 12 allows the git package; Yarn names it');
+  ok(diff('a\nb\nc', 'a\nb\nx\nc').some(([op, l]) => op === '+' && l === 'x'), 'init: the diff shows an added line');
+  fs.rmSync(scratch, { recursive: true, force: true });
+}
+
 console.log(`${checks - failures}/${checks} checks passed; ${EXAMPLES.length} examples written to test/out/`);
 process.exit(failures ? 1 : 0);

@@ -1,15 +1,94 @@
 ---
 title: Installation
-description: Add fumadocs-feynman to a fumadocs site, from the package to a first diagram.
+description: Set up fumadocs-feynman in a fumadocs site with one command, or by hand.
 ---
+
+fumadocs-feynman plugs into a fumadocs site the way fumadocs' own Mermaid support does: a remark plugin turns each `feynman` code block into an element, and a component draws it. One command installs the package and sets up both.
 
 ## Requirements
 
+- A fumadocs site with fumadocs-mdx 11 to 15. If you have no site yet, `npm create fumadocs-app` makes one: see fumadocs' [Quick start](https://fumadocs.dev/docs). Other MDX setups work too: see [Other MDX pipelines](#other-mdx-pipelines).
 - Node.js 18 or later. The package needs nothing newer, though your versions of fumadocs and Next.js may.
-- A fumadocs site with fumadocs-mdx 11 to 15. Other MDX setups work too: see [Other MDX pipelines](#other-mdx-pipelines).
 - React 18 or later, for the `Feynman` component. React is an optional peer dependency: the remark plugin and `render()` work without it.
 
-## Setup
+## Set up with one command
+
+In the folder of your site, run `init`:
+
+<Tabs groupId="package-manager" persist items={['npm', 'pnpm', 'yarn', 'bun']}>
+<Tab value="npm">
+
+```bash
+npx --allow-git=root github:Nevensky/fumadocs-feynman init
+```
+
+npm 12 refuses packages from GitHub unless you allow them, and `--allow-git=root` allows this one. Earlier versions of npm ignore the flag.
+
+</Tab>
+<Tab value="pnpm">
+
+```bash
+pnpm dlx github:Nevensky/fumadocs-feynman init
+```
+
+</Tab>
+<Tab value="yarn">
+
+```bash
+npx --allow-git=root github:Nevensky/fumadocs-feynman init
+```
+
+`yarn dlx` refuses packages from GitHub, so the command runs `init` through npx, which comes with Node. `init` still installs the package with Yarn.
+
+</Tab>
+<Tab value="bun">
+
+```bash
+bunx github:Nevensky/fumadocs-feynman init
+```
+
+</Tab>
+</Tabs>
+
+`init` does three things, and prints each change it makes to a file as a diff:
+
+1. **It installs the package** with your site's package manager: the one that your lockfile, or the `packageManager` field of `package.json`, names. With npm 12, it adds `allow-git=root` to `.npmrc`, and with Yarn 4, it approves the repository in `.yarnrc.yml`, so that later installs fetch the package too.
+2. **It adds the remark plugin** to the MDX options: in `lib/source.ts`, where fumadocs-mdx 15 defines the docs collection, or in `source.config.ts` with fumadocs-mdx 11 to 14.
+3. **It registers the component** in the MDX components: in `components/mdx.tsx`, or `mdx-components.tsx` on older sites.
+
+It only inserts lines, and the rest of each file stays as it was: [Set up by hand](#set-up-by-hand) shows the lines it adds. A second run changes nothing. If a file is shaped in a way that `init` does not expect, `init` leaves it alone, says why, and links to [Set up by hand](#set-up-by-hand), so that you can make that change yourself.
+
+| Option | What it does |
+| --- | --- |
+| `--dry-run` | Prints the install command and the changes, and changes nothing |
+| `--no-install` | Changes the files, but does not install the package |
+| `--cwd <dir>` | Sets up the site in another folder |
+
+## Write a first diagram
+
+In a page under `content/docs`, write a code block whose language is `feynman`:
+
+````md
+```feynman
+fan-migdal
+```
+````
+
+Start the dev server and open the page. The block draws the Fan–Migdal self-energy:
+
+```feynman source
+fan-migdal
+```
+
+This page writes `source` after `feynman` in its fences, which puts each block's source under its diagram. A block that uses a template, like this one, gets two tabs: **Template**, the block as written, and **By hand**, the same diagram written out. See [Source tabs](/docs/guides/source-tabs).
+
+A mistake in a block is reported while the site builds, with the file and the line, and the page shows an error box in place of the diagram. See [Errors](/docs/guides/errors).
+
+The [Quick start](/docs/quick-start) builds this diagram one statement at a time.
+
+## Set up by hand
+
+These are the changes `init` makes. Make them yourself if you would rather, or if `init` could not make one of them.
 
 <Steps>
 <Step>
@@ -18,7 +97,7 @@ description: Add fumadocs-feynman to a fumadocs site, from the package to a firs
 
 fumadocs-feynman is installed from its GitHub repository: it is not published to npm.
 
-<Tabs items={['npm', 'pnpm', 'yarn', 'bun']}>
+<Tabs groupId="package-manager" persist items={['npm', 'pnpm', 'yarn', 'bun']}>
 <Tab value="npm">
 
 ```bash
@@ -63,38 +142,42 @@ bun add github:Nevensky/fumadocs-feynman
 
 ### Add the remark plugin
 
-The remark plugin turns each `feynman` code block into a `Feynman` element and checks its diagram. The [remark plugin reference](/docs/reference/remark-plugin) lists its options.
+The remark plugin turns each `feynman` code block into a `Feynman` element and checks its diagram. Add it where your site sets up MDX: the lines marked + are the ones to add. The [remark plugin reference](/docs/reference/remark-plugin) lists its options.
 
-**fumadocs-mdx 15** defines the content collections in `lib/source.ts`, with the `fumadocs-mdx/macro` API. Give the docs collection its MDX options:
+<Tabs groupId="mdx-config" persist items={['lib/source.ts', 'source.config.ts']}>
+<Tab value="lib/source.ts">
+
+fumadocs-mdx 15 defines the docs collection in `lib/source.ts`, with `fumadocs-mdx/macro`. Give the collection MDX options:
 
 ```ts title="lib/source.ts"
-import { loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
-import { applyMdxPreset } from 'fumadocs-mdx/config';
-import { remarkFeynman } from 'fumadocs-feynman/remark';
+import { applyMdxPreset } from 'fumadocs-mdx/config'; // [!code ++]
+import { remarkFeynman } from 'fumadocs-feynman/remark'; // [!code ++]
 
 const docs = defineDocs({
   dir: 'content/docs',
   docs: {
-    mdxOptions: applyMdxPreset({
-      remarkPlugins: (defaults) => [remarkFeynman, ...defaults],
-    }),
+    mdxOptions: applyMdxPreset({ // [!code ++]
+      remarkPlugins: (defaults) => [remarkFeynman, ...defaults], // [!code ++]
+    }), // [!code ++]
+    schema: pageSchema,
+    // …
   },
-});
-
-export const source = loader({
-  baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
 });
 ```
 
-`applyMdxPreset` keeps the rest of the site working. A collection-level `mdxOptions` replaces fumadocs' default MDX options instead of adding to them, so on its own it would drop the default plugins: GitHub-flavoured Markdown, heading anchors, the table of contents, code highlighting and the search index. `applyMdxPreset` adds them back. Given a function as `remarkPlugins`, it calls it with the default remark plugins and uses the list it returns: here, the defaults with `remarkFeynman` in front. This site is set up the same way: see its [`lib/source.ts`](https://github.com/Nevensky/fumadocs-feynman/blob/main/docs/lib/source.ts).
+`applyMdxPreset` keeps the rest of the site working. A collection-level `mdxOptions` replaces fumadocs' default MDX options instead of adding to them, so on its own it would drop the default plugins: GitHub-flavoured Markdown, heading anchors, the table of contents, code highlighting and the search index. `applyMdxPreset` adds them back. Given a function as `remarkPlugins`, it calls it with the default remark plugins and uses the list it returns: here, the defaults with `remarkFeynman` in front. If the collection has an `mdxOptions` already, put `remarkFeynman` first in its `remarkPlugins`.
 
-**fumadocs-mdx 11 to 14** read their configuration from `source.config.ts`. Add the plugin to the global `mdxOptions`:
+This site is set up the same way: see its [`lib/source.ts`](https://github.com/Nevensky/fumadocs-feynman/blob/main/docs/lib/source.ts).
+
+</Tab>
+<Tab value="source.config.ts">
+
+fumadocs-mdx 11 to 14 read their configuration from `source.config.ts`. Add the plugin to the global MDX options:
 
 ```ts title="source.config.ts"
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-import { remarkFeynman } from 'fumadocs-feynman/remark';
+import { remarkFeynman } from 'fumadocs-feynman/remark'; // [!code ++]
 
 export const docs = defineDocs({
   dir: 'content/docs',
@@ -102,27 +185,30 @@ export const docs = defineDocs({
 
 export default defineConfig({
   mdxOptions: {
-    remarkPlugins: [remarkFeynman],
+    remarkPlugins: [remarkFeynman], // [!code ++]
   },
 });
 ```
+
+</Tab>
+</Tabs>
 
 </Step>
 <Step>
 
 ### Register the component
 
-The plugin's elements need a component to draw them. Add the import and the `Feynman` entry to the MDX components in `components/mdx.tsx`:
+The plugin's elements need a component to draw them. Add `Feynman` to the MDX components, after the defaults, in `components/mdx.tsx` (`mdx-components.tsx` on older sites):
 
 ```tsx title="components/mdx.tsx"
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
-import { Feynman } from 'fumadocs-feynman/react';
+import { Feynman } from 'fumadocs-feynman/react'; // [!code ++]
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
-    Feynman,
+    Feynman, // [!code ++]
     ...components,
   } satisfies MDXComponents;
 }
@@ -131,54 +217,9 @@ export function getMDXComponents(components?: MDXComponents) {
 `Feynman` has no hooks and no `'use client'`. On Next.js it renders on the server, and the page receives the SVG with no JavaScript for it. A page with a `feynman` block but no `Feynman` component fails with an error that names it. The [component reference](/docs/reference/component) lists its props.
 
 </Step>
-<Step>
-
-### Load the styles
-
-A diagram's colours are CSS variables, which a small stylesheet sets for the light and dark themes. With React 19, the component puts this stylesheet in the page's `<head>` itself, once per page, through React's `<style href precedence>`. Current fumadocs runs on React 19, so there is nothing to do.
-
-React 18 cannot hoist a stylesheet. There, turn the injection off and import the stylesheet yourself:
-
-```tsx title="components/mdx.tsx"
-import { createFeynman } from 'fumadocs-feynman/react';
-
-// React 18: the stylesheet comes from global.css instead
-const Feynman = createFeynman({ injectStyle: false });
-```
-
-```css title="app/global.css"
-@import 'fumadocs-feynman/style.css';
-```
-
-`createFeynman` makes a `Feynman` component with defaults for every block; `<Feynman injectStyle={false} />` sets the prop for one. Without the stylesheet, a diagram still draws in its light colours, but does not follow dark mode: [Theming](/docs/guides/theming#the-stylesheet) has the details.
-
-</Step>
-<Step>
-
-### Write a first diagram
-
-In a page under `content/docs`, write a code block whose language is `feynman`:
-
-````md
-```feynman
-fan-migdal
-```
-````
-
-Start the dev server and open the page. The block draws the Fan–Migdal self-energy:
-
-```feynman source
-fan-migdal
-```
-
-This page writes `source` after `feynman` in its fences, which puts each block's source under its diagram. A block that uses a template, like this one, gets two tabs: **Template**, the block as written, and **By hand**, the same diagram written out. See [Source tabs](/docs/guides/source-tabs).
-
-A mistake in a block is reported while the site builds, with the file and the line, and the page shows an error box in place of the diagram. See [Errors](/docs/guides/errors).
-
-With the setup done, the [Quick start](/docs/quick-start) builds this diagram one statement at a time.
-
-</Step>
 </Steps>
+
+A diagram's colours are CSS variables, which a small stylesheet sets for the light and dark themes. With React 19, the component puts this stylesheet in the page's `<head>` itself, once per page, so there is nothing more to do: current fumadocs runs on React 19. On React 18, see [On React 18](#on-react-18).
 
 ## Site-wide notation and unit
 
@@ -192,45 +233,46 @@ export const feynman = {
 };
 ```
 
-Register a `Feynman` made with `createFeynman`, in place of the plain one:
+Make the component with `createFeynman` and these settings, in place of the plain one. `getMDXComponents` stays as it is:
 
 ```tsx title="components/mdx.tsx"
-import defaultMdxComponents from 'fumadocs-ui/mdx';
-import type { MDXComponents } from 'mdx/types';
-import { createFeynman } from 'fumadocs-feynman/react';
-import { feynman } from '@/lib/feynman';
+import { Feynman } from 'fumadocs-feynman/react'; // [!code --]
+import { createFeynman } from 'fumadocs-feynman/react'; // [!code ++]
+import { feynman } from '@/lib/feynman'; // [!code ++]
 
-// on React 18: createFeynman({ ...feynman, injectStyle: false })
-const Feynman = createFeynman(feynman);
-
-export function getMDXComponents(components?: MDXComponents) {
-  return {
-    ...defaultMdxComponents,
-    Feynman,
-    ...components,
-  } satisfies MDXComponents;
-}
+const Feynman = createFeynman(feynman); // [!code ++]
 ```
 
 Give the remark plugin the same object:
 
+<Tabs groupId="mdx-config" persist items={['lib/source.ts', 'source.config.ts']}>
+<Tab value="lib/source.ts">
+
 ```ts title="lib/source.ts"
-// the other imports as in the setup above
-import { feynman } from './feynman';
+import { feynman } from './feynman'; // [!code ++]
 
-const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
+// …
     mdxOptions: applyMdxPreset({
-      remarkPlugins: (defaults) => [[remarkFeynman, feynman], ...defaults],
+      remarkPlugins: (defaults) => [remarkFeynman, ...defaults], // [!code --]
+      remarkPlugins: (defaults) => [[remarkFeynman, feynman], ...defaults], // [!code ++]
     }),
-  },
-});
-
-// export const source = loader({ … }) as above
 ```
 
-With fumadocs-mdx 11 to 14, the plugin's options go in `source.config.ts`: import the module there with `import { feynman } from './lib/feynman'`, and write `remarkPlugins: [[remarkFeynman, feynman]]`.
+</Tab>
+<Tab value="source.config.ts">
+
+```ts title="source.config.ts"
+import { feynman } from './lib/feynman'; // [!code ++]
+
+// …
+  mdxOptions: {
+    remarkPlugins: [remarkFeynman], // [!code --]
+    remarkPlugins: [[remarkFeynman, feynman]], // [!code ++]
+  },
+```
+
+</Tab>
+</Tabs>
 
 With these settings, `F` names a dressed phonon and `D` a photon in every block, on lines and legs and in template options such as `fan-migdal phonon=F`, and diagrams are drawn at 36 px per unit. [Theming](/docs/guides/theming#size) shows what the unit scales and what keeps its size. If the plugin does not get the settings:
 
@@ -239,9 +281,26 @@ With these settings, `F` names a dressed phonon and `D` a photon in every block,
 
 One block needs no setup to differ: a `unit=` in its fence or a `unit` statement sets its unit, and a `style D = photon` statement names a style inside it ([Notation](/docs/guides/notation#in-one-block)).
 
+## On React 18
+
+React 18 cannot put a stylesheet in `<head>` from a component. There, turn the injection off and import the stylesheet yourself. `init` says so when a site uses React 18.
+
+```tsx title="components/mdx.tsx"
+import { Feynman } from 'fumadocs-feynman/react'; // [!code --]
+import { createFeynman } from 'fumadocs-feynman/react'; // [!code ++]
+
+const Feynman = createFeynman({ injectStyle: false }); // [!code ++]
+```
+
+```css title="app/global.css"
+@import 'fumadocs-feynman/style.css'; /* [!code ++] */
+```
+
+`createFeynman` makes a `Feynman` component with defaults for every block; `<Feynman injectStyle={false} />` sets the prop for one. With [site-wide settings](#site-wide-notation-and-unit), write `createFeynman({ ...feynman, injectStyle: false })`. Without the stylesheet, a diagram still draws in its light colours, but does not follow dark mode: [Theming](/docs/guides/theming#the-stylesheet) has the details.
+
 ## Other MDX pipelines
 
-Nothing in the package depends on fumadocs. `remarkFeynman` is a remark plugin and `Feynman` a React component, so any unified or MDX setup can use them: add the plugin to its remark plugins, and give MDX a component named `Feynman`, or the name set with the plugin's `component` option.
+Nothing in the package depends on fumadocs. `remarkFeynman` is a remark plugin and `Feynman` a React component, so any unified or MDX setup can use them: add the plugin to its remark plugins, and give MDX a component named `Feynman`, or the name set with the plugin's `component` option. `init` sets up fumadocs-mdx only.
 
 ```ts
 import { compile } from '@mdx-js/mdx';
