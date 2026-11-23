@@ -9,34 +9,34 @@ Each diagram is followed by its source. Where it uses a template, the **By hand*
 
 ## Hedin’s self-energy to third order in W
 
-Müller, Blügel and Friedrich, PRB 100, 045130 (2019), Fig. 1. First row: GW; the second-order screened exchange (the first vertex correction, also called G3W2); the two direct third-order diagrams, a particle–hole and a particle–particle ladder closed by G: the lowest terms of the two T-matrix self-energies beyond Hartree and GW (their one- and two-rung terms, the tadpole and the second-order direct diagram, are already there, which is why the paper’s T starts at third order; its GT keeps the particle–hole one, with opposite spins on its rails). Second row: the four third-order exchange diagrams. G and W are the full propagators, so the lines are double: the expansion is in G and W, which is why no diagram carries a self-energy insertion (no rainbow). arcs numbers the vertices from the left and puts each W above or below the line; dir=left runs the electron right to left, as in the paper; a line that starts with `\\` begins a new row, as in TeX.
+Müller, Blügel and Friedrich, PRB 100, 045130 (2019), Fig. 1. First row: GW; the second-order screened exchange (the first vertex correction, also called G3W2); the two direct third-order diagrams, a particle–hole and a particle–particle ladder closed by G: the lowest terms of the two T-matrix self-energies beyond Hartree and GW (their one- and two-rung terms, the tadpole and the second-order direct diagram, are already there, which is why the paper’s T starts at third order; its GT keeps the particle–hole one, with opposite spins on its rails). Second row: the four third-order exchange diagrams. G and W are the full propagators, so the lines are double: the expansion is in G and W, which is why no diagram carries a self-energy insertion (no rainbow). arcs numbers the vertices from the left and puts each W above or below the line. The paper runs the electron from right to left; here time runs from left to right, so each diagram is the mirror image of the paper’s, in the same place. A line that starts with `\\` begins a new row, as in TeX.
 
 ```feynman source
-gw G="" W="" dir=left
-| arcs above="13 24" dressed dir=left
-| gt ladder spin=false dressed dir=left
-| gt ladder pp spin=false dressed dir=left
-\\ arcs above="15 24" below="36" dressed dir=left
-| arcs above="13 46" below="25" dressed dir=left
-| arcs above="26 35" below="14" dressed dir=left
-| arcs above="14 36" below="25" dressed dir=left
+gw G="" W=""
+| arcs above="13 24" dressed
+| gt ladder spin=false dressed
+| gt ladder pp spin=false dressed
+\\ arcs above="26 35" below="14" dressed
+| arcs above="13 46" below="25" dressed
+| arcs above="15 24" below="36" dressed
+| arcs above="14 36" below="25" dressed
 ```
 
 ## GT drawn like GW: the magnon in place of the plasmon
 
-Fig. 2 of the same paper. W carries plasmons (and electron–hole pairs); the T matrix, a ladder of W between an electron and a hole of opposite spin, carries magnons (spin waves and Stoner excitations). Read as in GW, with T as the boson, the electron that emits one flips its spin (↓ on the base line) and flips back when it absorbs it; following the arrows, the ↑ line runs on along the outer rail and the ↓ base line closes a loop with the inner rail. Single lines: the paper evaluates GT with the Kohn–Sham G.
+Fig. 2 of the same paper, mirrored so that time runs from left to right. W carries plasmons (and electron–hole pairs); the T matrix, a ladder of W between an electron and a hole of opposite spin, carries magnons (spin waves and Stoner excitations). Read as in GW, with T as the boson, the electron that emits one flips its spin (↓ on the base line) and flips back when it absorbs it; following the arrows, the ↑ line runs on along the outer rail and the ↓ base line closes a loop with the inner rail. Single lines: the paper evaluates GT with the Kohn–Sham G.
 
 ```feynman source
-gw dressed=false G="\uparrow" dir=left
-| gt n=5 label="GT" dir=left
+gw dressed=false G="\uparrow"
+| gt n=5 label="GT"
 ```
 
 ## The T matrix in the ladder approximation
 
-Fig. 3: T starts at third order in W, T = WKWKW + WKT with K(12,34) = iG(13)G(42) the free electron–hole pair, and GT closes it with the G from 4 back to 2, Σ(13) = −i T(12,34) G(24). (The paper’s Eq. 1 prints G(42); with its K the line that closes the loop is G(24), as its Fig. 3 draws.) Lines joined only by W carry opposite spins. The violet box is the T matrix.
+Fig. 3, mirrored so that time runs from left to right: T starts at third order in W, T = WKWKW + WKT with K(12,34) = iG(13)G(42) the free electron–hole pair, and GT closes it with the G from 4 back to 2, Σ(13) = −i T(12,34) G(24). (The paper’s Eq. 1 prints G(42); with its K the line that closes the loop is G(24), as its Fig. 3 draws.) Lines joined only by W carry opposite spins. The violet box is the T matrix.
 
 ```feynman source
-gt-bse dir=left
+gt-bse
 ```
 
 ## GT as a box and as a ladder; the particle–particle T matrix

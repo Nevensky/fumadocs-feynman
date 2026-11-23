@@ -6,7 +6,7 @@ import { Credits } from '@/components/credits';
 // a block written by hand, shown with what it draws
 const SOURCE = `a at (0, 0) disk; b at (2.8, 0) disk
 leg a left; leg b right
-b -> a fermion dressed "G" below
+a -> b fermion dressed "G" below
 a -- b phonon dressed bulge=1.2 above "F"`;
 
 // templates: one line each
@@ -23,7 +23,7 @@ const FEATURES: [string, string][] = [
   ['By hand', 'Every template can be written out vertex by vertex. The By hand tab shows how, ready to copy and change.'],
   ['Follows the theme', 'Colours are CSS variables that follow light and dark mode, and labels use the math font of the page.'],
   ['Checked at build time', 'A mistake is a build warning that names the line and suggests the fix, and an error box on the page.'],
-  ['Many-body notation', 'Electrons blue, phonons amber, photons and Coulomb lines rose. Arrows mark fermions only.'],
+  ['Many-body notation', 'Electrons blue, phonons amber, photons and Coulomb lines rose. Time runs from left to right, and arrows mark fermions only.'],
 ];
 
 export default function HomePage() {

@@ -45,15 +45,15 @@ b0 "j^*_{n\\mathbf{k},m\\mathbf{k}+\\mathbf{q}}(\\mathbf{G}')" pos=se` },
     source: `grid
 a at (0, 0) disk; b at (2.8, 0) disk
 leg a left; leg b right
-b -> a fermion dressed "G" below
+a -> b fermion dressed "G" below
 a -- b phonon dressed bulge=1.2 above "F"` },
 
   // ---------------- self-energies ----------------
   { group: 'Self-energies', id: 'fm-hand', title: 'Fan–Migdal, written by hand',
-    note: 'The electron enters on the right, and screened vertices are grey disks. below and above name sides of the page, whatever order the ends are written in; bulge=1.2 is the height of the arc in units.',
+    note: 'The electron comes in on the left and leaves on the right: time runs from left to right, as in every example. Screened vertices are grey disks. below and above name sides of the page, whatever order the ends are written in; bulge=1.2 is the height of the arc in units.',
     source: `a at (0, 0) disk; b at (2.8, 0) disk
 leg a left; leg b right
-b -> a fermion dressed "G" below
+a -> b fermion dressed "G" below
 a -- b phonon dressed bulge=1.2 above "F"` },
   { group: 'Self-energies', id: 'dw-hand', title: 'Debye–Waller, written by hand',
     note: 'On a loop, above and below say where it goes; size= is its diameter in units.',
@@ -87,7 +87,7 @@ caption "rainbow (non-crossing)"
 | sigma2 crossed
 caption "crossed (vertex correction)"` },
   { group: 'Self-energies', id: 'standing', title: 'Fock and GW, standing up',
-    note: 'vertical stands a self-energy up: the interaction runs straight from the lower vertex to the upper one, and the electron arcs round on the right, in at the bottom and out at the top (dir=left reverses it). The interaction carries no arrow, as a phonon or a photon line carries none: mom= draws the momentum it carries as an arrow beside it, down towards the vertex where the electron enters, the way q runs when the inner electron carries k+q; standing up, it also lengthens the interaction a little, to give the arrow room.',
+    note: 'vertical stands a self-energy up: the interaction runs straight from the lower vertex to the upper one, and the electron arcs round on the right, in at the bottom from the left and out at the top to the right, so that time still runs from left to right (dir=left reverses it). The interaction carries no arrow, as a phonon or a photon line carries none: mom= draws the momentum it carries as an arrow beside it, down towards the vertex where the electron enters, the way q runs when the inner electron carries k+q; standing up, it also lengthens the interaction a little, to give the arrow room.',
     source: `fock vertical legLabel="n\\mathbf{k}" G="m,\\mathbf{k}+\\mathbf{q}" v="v(\\mathbf{q})" mom="\\mathbf{q}"
 | gw vertical legLabel="n\\mathbf{k}" mom="\\mathbf{q}"` },
   { group: 'Self-energies', id: 'momentum', title: 'The momentum through the interaction',
@@ -110,34 +110,34 @@ b "G'_z" pos=above` },
     source: `fock vertical inner=bubble
 | fock vertical inner=bubble ladder=2 rungLabel=W` },
   { group: 'Self-energies', id: 'hartree-fock', title: 'Hartree and Fock, their points labelled',
-    note: 'The Hartree tadpole and the Fock exchange with the points r and r′ written on their vertices; dir=left runs the electron right to left.',
+    note: 'The Hartree tadpole and the Fock exchange with the points r and r′ written on their vertices. Standing up, the electron comes in at r′, at the bottom, and leaves at r, at the top.',
     source: `hartree G="-iG(\\mathbf{r}';\\mathbf{r}',0^+)" legLabel=n
 a "\\mathbf{r}" pos=below
 b "\\mathbf{r}'" pos=sw
 caption "H"
-+ fock vertical dir=left G=m legLabel=n
-a "\\mathbf{r}" pos=below
-b "\\mathbf{r}'" pos=above
++ fock vertical G=m legLabel=n
+a "\\mathbf{r}'" pos=below
+b "\\mathbf{r}" pos=above
 caption "F"` },
 
   // ---------------- Hedin's expansion and GT ----------------
   { group: 'Hedin’s expansion and GT', id: 'hedin3', title: 'Hedin’s self-energy to third order in W',
-    note: 'Müller, Blügel and Friedrich, PRB 100, 045130 (2019), Fig. 1. First row: GW; the second-order screened exchange (the first vertex correction, also called G3W2); the two direct third-order diagrams, a particle–hole and a particle–particle ladder closed by G: the lowest terms of the two T-matrix self-energies beyond Hartree and GW (their one- and two-rung terms, the tadpole and the second-order direct diagram, are already there, which is why the paper’s T starts at third order; its GT keeps the particle–hole one, with opposite spins on its rails). Second row: the four third-order exchange diagrams. G and W are the full propagators, so the lines are double: the expansion is in G and W, which is why no diagram carries a self-energy insertion (no rainbow). arcs numbers the vertices from the left and puts each W above or below the line; dir=left runs the electron right to left, as in the paper; a line that starts with `\\\\` begins a new row, as in TeX.',
-    source: `gw G="" W="" dir=left
-| arcs above="13 24" dressed dir=left
-| gt ladder spin=false dressed dir=left
-| gt ladder pp spin=false dressed dir=left
-\\\\ arcs above="15 24" below="36" dressed dir=left
-| arcs above="13 46" below="25" dressed dir=left
-| arcs above="26 35" below="14" dressed dir=left
-| arcs above="14 36" below="25" dressed dir=left` },
+    note: 'Müller, Blügel and Friedrich, PRB 100, 045130 (2019), Fig. 1. First row: GW; the second-order screened exchange (the first vertex correction, also called G3W2); the two direct third-order diagrams, a particle–hole and a particle–particle ladder closed by G: the lowest terms of the two T-matrix self-energies beyond Hartree and GW (their one- and two-rung terms, the tadpole and the second-order direct diagram, are already there, which is why the paper’s T starts at third order; its GT keeps the particle–hole one, with opposite spins on its rails). Second row: the four third-order exchange diagrams. G and W are the full propagators, so the lines are double: the expansion is in G and W, which is why no diagram carries a self-energy insertion (no rainbow). arcs numbers the vertices from the left and puts each W above or below the line. The paper runs the electron from right to left; here time runs from left to right, so each diagram is the mirror image of the paper’s, in the same place. A line that starts with `\\\\` begins a new row, as in TeX.',
+    source: `gw G="" W=""
+| arcs above="13 24" dressed
+| gt ladder spin=false dressed
+| gt ladder pp spin=false dressed
+\\\\ arcs above="26 35" below="14" dressed
+| arcs above="13 46" below="25" dressed
+| arcs above="15 24" below="36" dressed
+| arcs above="14 36" below="25" dressed` },
   { group: 'Hedin’s expansion and GT', id: 'gt-gw', title: 'GT drawn like GW: the magnon in place of the plasmon',
-    note: 'Fig. 2 of the same paper. W carries plasmons (and electron–hole pairs); the T matrix, a ladder of W between an electron and a hole of opposite spin, carries magnons (spin waves and Stoner excitations). Read as in GW, with T as the boson, the electron that emits one flips its spin (↓ on the base line) and flips back when it absorbs it; following the arrows, the ↑ line runs on along the outer rail and the ↓ base line closes a loop with the inner rail. Single lines: the paper evaluates GT with the Kohn–Sham G.',
-    source: `gw dressed=false G="\\uparrow" dir=left
-| gt n=5 label="GT" dir=left` },
+    note: 'Fig. 2 of the same paper, mirrored so that time runs from left to right. W carries plasmons (and electron–hole pairs); the T matrix, a ladder of W between an electron and a hole of opposite spin, carries magnons (spin waves and Stoner excitations). Read as in GW, with T as the boson, the electron that emits one flips its spin (↓ on the base line) and flips back when it absorbs it; following the arrows, the ↑ line runs on along the outer rail and the ↓ base line closes a loop with the inner rail. Single lines: the paper evaluates GT with the Kohn–Sham G.',
+    source: `gw dressed=false G="\\uparrow"
+| gt n=5 label="GT"` },
   { group: 'Hedin’s expansion and GT', id: 'gt-bse', title: 'The T matrix in the ladder approximation',
-    note: 'Fig. 3: T starts at third order in W, T = WKWKW + WKT with K(12,34) = iG(13)G(42) the free electron–hole pair, and GT closes it with the G from 4 back to 2, Σ(13) = −i T(12,34) G(24). (The paper’s Eq. 1 prints G(42); with its K the line that closes the loop is G(24), as its Fig. 3 draws.) Lines joined only by W carry opposite spins. The violet box is the T matrix.',
-    source: 'gt-bse dir=left' },
+    note: 'Fig. 3, mirrored so that time runs from left to right: T starts at third order in W, T = WKWKW + WKT with K(12,34) = iG(13)G(42) the free electron–hole pair, and GT closes it with the G from 4 back to 2, Σ(13) = −i T(12,34) G(24). (The paper’s Eq. 1 prints G(42); with its K the line that closes the loop is G(24), as its Fig. 3 draws.) Lines joined only by W carry opposite spins. The violet box is the T matrix.',
+    source: 'gt-bse' },
   { group: 'Hedin’s expansion and GT', id: 'gt-forms', title: 'GT as a box and as a ladder; the particle–particle T matrix',
     note: 'form = arch (the default), box or ladder. For a particle–particle T matrix (pp) the two rails run the same way, and the line that closes it runs against both: a hole when the pair is two electrons, an electron when it is two holes. A pp T matrix carries no magnon.',
     source: `gt box

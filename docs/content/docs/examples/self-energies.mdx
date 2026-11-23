@@ -9,12 +9,12 @@ Each diagram is followed by its source. Where it uses a template, the **By hand*
 
 ## Fan–Migdal, written by hand
 
-The electron enters on the right, and screened vertices are grey disks. below and above name sides of the page, whatever order the ends are written in; bulge=1.2 is the height of the arc in units.
+The electron comes in on the left and leaves on the right: time runs from left to right, as in every example. Screened vertices are grey disks. below and above name sides of the page, whatever order the ends are written in; bulge=1.2 is the height of the arc in units.
 
 ```feynman source
 a at (0, 0) disk; b at (2.8, 0) disk
 leg a left; leg b right
-b -> a fermion dressed "G" below
+a -> b fermion dressed "G" below
 a -- b phonon dressed bulge=1.2 above "F"
 ```
 
@@ -76,7 +76,7 @@ caption "crossed (vertex correction)"
 
 ## Fock and GW, standing up
 
-vertical stands a self-energy up: the interaction runs straight from the lower vertex to the upper one, and the electron arcs round on the right, in at the bottom and out at the top (dir=left reverses it). The interaction carries no arrow, as a phonon or a photon line carries none: mom= draws the momentum it carries as an arrow beside it, down towards the vertex where the electron enters, the way q runs when the inner electron carries k+q; standing up, it also lengthens the interaction a little, to give the arrow room.
+vertical stands a self-energy up: the interaction runs straight from the lower vertex to the upper one, and the electron arcs round on the right, in at the bottom from the left and out at the top to the right, so that time still runs from left to right (dir=left reverses it). The interaction carries no arrow, as a phonon or a photon line carries none: mom= draws the momentum it carries as an arrow beside it, down towards the vertex where the electron enters, the way q runs when the inner electron carries k+q; standing up, it also lengthens the interaction a little, to give the arrow room.
 
 ```feynman source
 fock vertical legLabel="n\mathbf{k}" G="m,\mathbf{k}+\mathbf{q}" v="v(\mathbf{q})" mom="\mathbf{q}"
@@ -119,16 +119,16 @@ fock vertical inner=bubble
 
 ## Hartree and Fock, their points labelled
 
-The Hartree tadpole and the Fock exchange with the points r and r′ written on their vertices; dir=left runs the electron right to left.
+The Hartree tadpole and the Fock exchange with the points r and r′ written on their vertices. Standing up, the electron comes in at r′, at the bottom, and leaves at r, at the top.
 
 ```feynman source
 hartree G="-iG(\mathbf{r}';\mathbf{r}',0^+)" legLabel=n
 a "\mathbf{r}" pos=below
 b "\mathbf{r}'" pos=sw
 caption "H"
-+ fock vertical dir=left G=m legLabel=n
-a "\mathbf{r}" pos=below
-b "\mathbf{r}'" pos=above
++ fock vertical G=m legLabel=n
+a "\mathbf{r}'" pos=below
+b "\mathbf{r}" pos=above
 caption "F"
 ```
 

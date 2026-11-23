@@ -73,12 +73,12 @@ tip; the electron leaves at the bare vertex `b`.
 ```feynman source
 gw gamma="\Gamma"
 caption "\Sigma = iGW\Gamma"
-| gw gamma="\Gamma" dir=left
-caption "dir=left"
 ```
 
 The triangle is the vertex `Gam`, coloured with `gcolor=` (`c4`, teal). With `dir=left` the whole diagram is
-mirrored, so that Γ stays where the electron enters. `gamma=` does not stand up: with `vertical` it is an error.
+mirrored, so that Γ stays where the electron enters
+([Direction and mirror images](/docs/guides/templates#direction-and-mirror-images)). `gamma=` does not stand up:
+with `vertical` it is an error.
 `bubble gamma=` closes a polarization bubble with Γ in the same way, P = −iGGΓ; the
 [vertex corrections examples](/docs/examples/vertex-corrections) show the two side by side.
 
@@ -119,16 +119,17 @@ exchange diagram.
 Iterating Hedin's equations from Σ = iGW gives, at second order in W, the second-order screened exchange, the first
 vertex correction. At third order come four exchange diagrams of this kind. Expanded in the full G and W, as
 here with `dressed`, no diagram carries a self-energy insertion, so there is no rainbow among them. This is
-Fig. 1 of Müller, Blügel and Friedrich, PRB 100, 045130 (2019), drawn as in the paper with the electron running
-right to left, without its two direct third-order diagrams:
+Fig. 1 of Müller, Blügel and Friedrich, PRB 100, 045130 (2019), without its two direct third-order diagrams. The
+paper runs the electron from right to left; here time runs from left to right, so each diagram is the mirror image
+of the paper's, in the same place:
 
 ```feynman source
-gw G="" W="" dir=left
-| arcs above="13 24" dressed dir=left
-\\ arcs above="15 24" below="36" dressed dir=left
-| arcs above="13 46" below="25" dressed dir=left
-| arcs above="26 35" below="14" dressed dir=left
-| arcs above="14 36" below="25" dressed dir=left
+gw G="" W=""
+| arcs above="13 24" dressed
+\\ arcs above="26 35" below="14" dressed
+| arcs above="13 46" below="25" dressed
+| arcs above="15 24" below="36" dressed
+| arcs above="14 36" below="25" dressed
 ```
 
 The direct diagrams are ladders closed by G, which `gt ladder` draws; the
@@ -239,17 +240,17 @@ d "\mathbf{r}_2" pos=ne
 b "\mathbf{r}'" pos=above
 ```
 
-The same works for every template. Here the Hartree loop is labelled with the density at r′, and the Fock
-diagram runs right to left (`dir=left`), so that the electron comes in at r′ and leaves at r:
+The same works for every template. Here the Hartree loop is labelled with the density at r′, and in the Fock
+diagram the electron comes in at r′, at the bottom, and leaves at r, at the top:
 
 ```feynman source
 hartree G="-iG(\mathbf{r}';\mathbf{r}',0^+)" legLabel=n
 a "\mathbf{r}" pos=below
 b "\mathbf{r}'" pos=sw
 caption "H"
-+ fock vertical dir=left G=m legLabel=n
-a "\mathbf{r}" pos=below
-b "\mathbf{r}'" pos=above
++ fock vertical G=m legLabel=n
+a "\mathbf{r}'" pos=below
+b "\mathbf{r}" pos=above
 caption "F"
 ```
 
@@ -285,7 +286,9 @@ caption "F^0ΠF^0"
 
 ## The direction of the electron
 
-`dir=left` runs the electron the other way, and mirrors `gw gamma=` so that Γ stays where the electron enters: see
+Time runs from left to right. Lying down, the electron comes in on the left and leaves on the right; standing up,
+it comes in at the bottom from the left and leaves at the top to the right. `dir=left` runs the electron the other
+way, and mirrors `gw gamma=` so that Γ stays where the electron enters: see
 [Direction and mirror images](/docs/guides/templates#direction-and-mirror-images).
 
 <Cards>

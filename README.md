@@ -75,7 +75,7 @@ fan-migdal dressed vertex=disk
 ```feynman source
 a at (0, 0) disk; b at (2.8, 0) disk
 leg a left; leg b right
-b -> a fermion dressed "G" below
+a -> b fermion dressed "G" below
 a -- b phonon dressed bulge=1.2 above "F"
 ```
 ````
@@ -93,7 +93,8 @@ comes in two tabs: **Template**, as written, and **By hand**, written out vertex
   - the T matrix and the Bethe–Salpeter and parquet equations;
   - vertex corrections and GT.
 - **Momentum arrows** beside interaction lines, never on them: arrowheads mark fermions only.
-- **Many-body notation and colours**: electrons blue, phonons amber, photons and Coulomb lines rose.
+- **Many-body notation and colours**: electrons blue, phonons amber, photons and Coulomb lines rose. Time runs from
+  left to right.
 - **Checked at build time**: an error names the file and line and suggests the fix. `strict: true` fails the build.
 - **Theme-aware**: every colour is a CSS variable that follows fumadocs' light and dark themes.
 - **Outside fumadocs** too: `render()` returns HTML and standalone SVG, and `expand()` writes a template out by hand.

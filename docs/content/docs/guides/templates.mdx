@@ -163,6 +163,10 @@ operators can join them to other terms.
 
 ## Direction and mirror images
 
+Time runs from left to right in every template: an electron comes in on the left and leaves on the right, and a
+hole runs back, from right to left. Standing up, the electron comes in at the bottom from the left and leaves at
+the top to the right.
+
 The templates in which a particle runs one way take `dir=left`, which runs it from right to left: `propagator`,
 `dyson`, `fan-migdal`, `fock`, `gw`, `sigma2`, `arcs`, `gt`, `gt-bse`, `nbody`, `trion` and `biexciton`. Mostly
 this turns the arrows round and leaves the picture as it is. Where the two ends of a diagram differ, `dir=left`
@@ -174,8 +178,9 @@ gw gamma="\Gamma"
 | gw gamma="\Gamma" dir=left
 ```
 
-`gt` and `gt-bse` work the same way. They follow the figures of Müller, Blügel and Friedrich, PRB 100, 045130 (2019),
-with `dir=left` ([GT](/docs/guides/many-body#gt)), and the default, `dir=right`, is the mirror image. A momentum
+`gt` and `gt-bse` work the same way. The figures of Müller, Blügel and Friedrich, PRB 100, 045130 (2019), run the
+electron from right to left, as `dir=left` does, and the default, `dir=right`, draws their mirror image
+([GT](/docs/guides/many-body#gt)). A momentum
 arrow drawn with `mom=` follows the electron: it still points towards the vertex where the electron enters. See
 [Momentum](/docs/guides/momentum).
 

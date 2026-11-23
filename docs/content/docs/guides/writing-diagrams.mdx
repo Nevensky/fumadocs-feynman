@@ -10,7 +10,7 @@ draw a line between two vertices, add an external leg. This block draws the Fan�
 ```feynman
 a at (0, 0) disk; b at (2.8, 0) disk
 leg a left; leg b right
-b -> a fermion dressed "G" below
+a -> b fermion dressed "G" below
 a -- b phonon dressed bulge=1.2 above "F"
 ```
 ````
@@ -20,7 +20,7 @@ On the page it becomes:
 ```feynman
 a at (0, 0) disk; b at (2.8, 0) disk
 leg a left; leg b right
-b -> a fermion dressed "G" below
+a -> b fermion dressed "G" below
 a -- b phonon dressed bulge=1.2 above "F"
 ```
 
@@ -77,7 +77,7 @@ the Fan–Migdal block from the top of the page at 30 px:
 unit 30
 a at (0, 0) disk; b at (2.8, 0) disk
 leg a left; leg b right
-b -> a fermion dressed "G" below
+a -> b fermion dressed "G" below
 a -- b phonon dressed bulge=1.2 above "F"
 ```
 
@@ -179,8 +179,8 @@ whatever order the ends are written in:
 
 ```feynman source
 (0, 0) -> (2, 0) fermion "G"        % written left to right: above
-(5, 0) -> (3, 0) fermion "G"        % written right to left: below
-(8, 0) -> (6, 0) fermion "G" above  % a side of the page, in either order
+(5, 0) <- (3, 0) fermion "G"        % written right to left: below
+(8, 0) <- (6, 0) fermion "G" above  % a side of the page, in either order
 ```
 
 `above` and `below` work on lines within 45° of horizontal. On a steeper line, write `side=left` or

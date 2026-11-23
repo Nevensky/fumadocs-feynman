@@ -867,7 +867,7 @@ export const TEMPLATES = {
     }
   },
   'gt-bse': {
-    title: 'GT self-energy with the T matrix in the ladder approximation: T = WKWKW + WKT, each closed by G', example: 'gt-bse dir=left',
+    title: 'GT self-energy with the T matrix in the ladder approximation: T = WKWKW + WKT, each closed by G', example: 'gt-bse',
     flags: { ph: { channel: 'ph' }, pp: { channel: 'pp' } },
     params: { channel: 'ph', rung: 'screened', T: 'T', spin: false, up: '\\uparrow', down: '\\downarrow', numbers: true, legs: false, dressed: false, line: 'fermion', color: 'c5', dir: 'right' },
     build(p) {
