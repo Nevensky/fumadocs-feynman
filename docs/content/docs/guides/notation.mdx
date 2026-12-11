@@ -39,7 +39,9 @@ An arrowhead marks a fermion: an electron, or a hole, which is an electron line 
 photon, Coulomb, screened, field, gluon and impurity lines never carry one: an arrow on one of them, written with
 `->`, `<-`, or `in` or `out` on a leg, is an error. The momentum such a line carries goes in its label, as in
 `v(\mathbf{q})`, or beside the line as a grey arrow with `mom=`, as the [momentum guide](/docs/guides/momentum)
-shows.
+shows. A template's line restyled by its name follows the same rule: drawn as a phonon or another such line, it loses
+its arrow, and a line whose style draws no arrow, such as a phonon line, made a `fermion` gets one along its written direction (a template's leg, a fermion without an arrow, takes one with `arrow=mid`)
+([Changing a line](/docs/reference/language#changing-a-line)).
 
 ### Time runs from left to right
 
@@ -129,9 +131,9 @@ Place a vertex with `name at (x, y)`, then give it a shape (a `dot` when you giv
 | Shape | Drawn as |
 | --- | --- |
 | `dot` | a small dot in ink: a plain vertex |
-| `charge` | a slightly larger dot in ink, for a charge vertex (ρ) |
+| `charge` | a green dot, for a charge vertex (ρ) |
 | `current` | a teal dot, for a current vertex (j) |
-| `eph` | an amber dot, for the electron–phonon coupling g |
+| `eph` | a pale yellow dot, for the electron–phonon coupling g |
 | `dipole` | a rose dot, for a dipole coupling d·E |
 | `spin` | a violet dot, for a spin coupling σ·B |
 | `square` | a small square in ink |
@@ -204,21 +206,23 @@ colour. Charge vertices carry the density matrix element ρ, current vertices j:
 
 ```feynman source
 bubble vertex=charge ext=coulomb extLabel=v
-a0 "\rho_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=sw
-b0 "\rho^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G}')" pos=se
+in "\rho_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=sw
+out "\rho^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G}')" pos=se
 | bubble vertex=current ext=photon extLabel=D
-a0 "j_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=sw
-b0 "j^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G}')" pos=se
+in "j_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=sw
+out "j^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G}')" pos=se
 ```
 
-The names of a template's vertices, `a0` and `b0` here, are on the **By hand** tab, and a line that says `grid`
-writes them on the diagram while you draft. The other couplings work the same way: electron–phonon vertices carry g,
-where the electron enters, and its conjugate where it leaves:
+A template calls the vertex where its particle, or its external line, comes in `in`, and the one where it goes out
+`out` (`in1`, `in2`, … and `out1`, `out2`, … where several lines come in and go out). The
+[template reference](/docs/reference/templates) lists the vertices of each template, the **By hand** tab shows them,
+and a line that says `grid` writes them on the diagram while you draft. The other couplings work the same way:
+electron–phonon vertices carry g where the electron enters, at `in`, and its conjugate where it leaves, at `out`:
 
 ```feynman source
 fan-migdal vertex=eph
-a "g_{mn\nu}(\mathbf{k},\mathbf{q})" pos=below
-b "g^*_{mn\nu}(\mathbf{k},\mathbf{q})" pos=below
+in "g_{mn\nu}(\mathbf{k},\mathbf{q})" pos=below
+out "g^*_{mn\nu}(\mathbf{k},\mathbf{q})" pos=below
 ```
 
 ## Colours
@@ -229,10 +233,11 @@ b "g^*_{mn\nu}(\mathbf{k},\mathbf{q})" pos=below
 | Token | Also written | Draws by default |
 | --- | --- | --- |
 | `electron` | `blue`, `fermion` | electron lines, bubbles and lenses |
-| `phonon` | `amber`, `orange` | phonon lines, `eph` vertices |
+| `phonon` | `amber`, `orange` | phonon lines |
 | `photon` | `rose`, `pink` | photon and Coulomb lines, `dipole` vertices |
 | `c4` | `teal`, `current` | `current` vertices, Hedin's vertex Γ |
 | `c5` | `violet`, `purple` | gluons, `spin` vertices, the T matrix |
+| `charge` |  | `charge` vertices |
 | `ink` | `fg` | dots, the generic lines, most labels |
 | `muted` | `grey`, `gray` | grey shapes, impurity lines, momentum arrows |
 | `surface` | `bg` | the page background, under shapes and in the gaps where lines cross |
@@ -247,8 +252,9 @@ site's theme, as the [theming guide](/docs/guides/theming) explains.
 (3.4,0) -- (4.6,0) plain heavy color=photon "photon"
 (5.1,0) -- (6.3,0) plain heavy color=c4 "c4"
 (6.8,0) -- (8,0) plain heavy color=c5 "c5"
-(8.5,0) -- (9.7,0) plain heavy color=ink "ink"
-(10.2,0) -- (11.4,0) plain heavy color=muted "muted"
+(8.5,0) -- (9.7,0) plain heavy color=charge "charge"
+(10.2,0) -- (11.4,0) plain heavy color=ink "ink"
+(11.9,0) -- (13.1,0) plain heavy color=muted "muted"
 ```
 
 Any other value is used as a CSS colour, as written: `color=#0a7d3e` or `color=var(--brand)`. A fixed colour stays

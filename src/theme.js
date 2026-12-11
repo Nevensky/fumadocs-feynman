@@ -1,17 +1,20 @@
 // Colour tokens. The particle hues are the ones of the EPP primer: electron blue, phonon amber,
-// photon rose, with teal and violet as the fourth and fifth hues. Every colour reaches the SVG as
-// `var(--feyn-<token>, <light default>)`, so a diagram is legible with no stylesheet at all and
-// follows the site's theme once style.css (or themeCSS()) is loaded.
+// photon rose, with teal and violet as the fourth and fifth hues. Two vertices have colours of their
+// own: charge, a green for charge vertices (ρ), readable as text as it is, so it has no -text variant;
+// and eph, a pale yellow for electron–phonon vertices (g). Labels drawn in it (color=eph on a line)
+// take eph-text, darker in light mode, where the yellow does not read on white. Every colour reaches
+// the SVG as `var(--feyn-<token>, <light default>)`, so a diagram is
+// legible with no stylesheet at all and follows the site's theme once style.css (or themeCSS()) is loaded.
 
 export const TOKENS = {
   light: {
-    electron: '#2350c8', phonon: '#c26a00', photon: '#b5306c', c4: '#0b8aa3', c5: '#6d45c4',
-    'electron-text': '#2350c8', 'phonon-text': '#92500a', 'photon-text': '#a1295f', 'c4-text': '#076a80', 'c5-text': '#5a37a8',
+    electron: '#2350c8', phonon: '#c26a00', photon: '#b5306c', c4: '#0b8aa3', c5: '#6d45c4', charge: '#49a078', eph: '#f6e27f',
+    'electron-text': '#2350c8', 'phonon-text': '#92500a', 'photon-text': '#a1295f', 'c4-text': '#076a80', 'c5-text': '#5a37a8', 'eph-text': '#8c6d0b',
     ink: '#151b29', muted: '#5a6477', surface: '#ffffff'
   },
   dark: {
-    electron: '#6688f2', phonon: '#c67c18', photon: '#d95e94', c4: '#169fb6', c5: '#9372ee',
-    'electron-text': '#93adff', 'phonon-text': '#f0aa4f', 'photon-text': '#f286b5', 'c4-text': '#5cc8dc', 'c5-text': '#b9a2ff',
+    electron: '#6688f2', phonon: '#c67c18', photon: '#d95e94', c4: '#169fb6', c5: '#9372ee', charge: '#49a078', eph: '#f6e27f',
+    'electron-text': '#93adff', 'phonon-text': '#f0aa4f', 'photon-text': '#f286b5', 'c4-text': '#5cc8dc', 'c5-text': '#b9a2ff', 'eph-text': '#f6e27f',
     ink: '#e3e8f1', muted: '#96a0b3', surface: '#141a26'
   }
 };

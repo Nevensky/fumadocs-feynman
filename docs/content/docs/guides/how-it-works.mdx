@@ -185,7 +185,9 @@ The description is the first of these that applies:
 
 1. the fence's `title="…"`, which is the `title` prop of `<Feynman>` and the `title` option of `render()`;
 2. a `title "…"` statement in the block;
-3. the template's own description, such as `Fock exchange self-energy` for `fock`;
+3. the template's own description, such as `Fock exchange self-energy` for `fock`. A change by name of how one of its
+   lines looks (a style, `none` or a flag, say) replaces it with a description made from the lines, as in 4, while a
+   change of a label keeps it;
 4. a description made from the lines, with labels spelled out: a fermion labelled `G^0` and a phonon arc labelled `F`
    read `fermion G sup 0, phonon F arc`;
 5. for a diagram with vertices but no lines, a description made from the vertices: a blob labelled `\Sigma` and a
@@ -214,7 +216,8 @@ the figure, or a line under a term of an equation. The error box that replaces a
 All the work happens at build time. The plugin draws each block once to check it, the component draws it again for
 the page, and a block with `source` is written out once more for its By hand tab. Drawing is string work. On Node 22,
 once warm, a typical diagram takes well under a millisecond and the largest equations on this site a few milliseconds;
-from a cold start, the plugin gets through all 47 examples, By hand tabs included, in about a tenth of a second.
+from a cold start, the plugin gets through all the examples on this site, By hand tabs included, in about a tenth of a
+second.
 
 Nothing runs in the browser. A diagram is markup in the page, a few kilobytes of HTML: from 2 to 27 KB for the
 examples here, about 6 KB for a typical one. The theme stylesheet is about 2 KB.

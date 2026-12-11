@@ -37,7 +37,7 @@ prints each error with the file and the line in it. For the block above, it prin
 
 ```txt
 [fumadocs-feynman] /path/to/site/content/docs/guides/errors.mdx:25: unknown vertex "c"
-[fumadocs-feynman] /path/to/site/content/docs/guides/errors.mdx:26: ladder: unknown option "rungs"; did you mean rung? (options: n, channel, rung, rungLabel, line, dressed, top, bottom, h, spacing, crossed)
+[fumadocs-feynman] /path/to/site/content/docs/guides/errors.mdx:26: ladder: unknown option "rungs"; did you mean rung? (options: n, channel, rung, rungLabel, line, dressed, top, bottom, h, spacing, crossed; lines: in1-leg, in2-leg, top1, bottom1, top2, bottom2, out1-leg, out2-leg, W1, W2, W3)
 ```
 
 The path is the file's, as the MDX loader gives it. The line is the line in that file: the fence's line, plus any
@@ -77,12 +77,16 @@ A message says what it found, then what to write instead:
 > `bulge=1.5 is more than half the 2-unit distance between the ends, so the arc would be wider than the gap; use arc for a half circle, a smaller bulge, or bend= for more than a half circle`
 
 - Most messages start with where they come from: an error in a template's options with the template's name, as in
-  `fock: inner= needs vertical: …`, one in a vertex statement with the vertex, as in `vertex "a": …`, and one in a leg
-  or a text with `leg` or `text`.
+  `fock: height= needs vertical: …`, one in a vertex statement with the vertex, as in `vertex "a": …`, one in a change
+  of a line with the line, as in `line "F": …`, and one in a leg or a text with `leg` or `text`.
 - A line number points at the statement. Where several statements share a line, separated by `;`, they share its
   number. The vertices and lines that a template draws carry the line of the template's statement, so an error found
-  while drawing them, such as `unknown line style "D"` for `fan-migdal phonon=D`, points at the template.
-- Fix the first error first. A template whose own check fails, as in `fock: inner= needs vertical`, draws nothing, so
+  while drawing them, such as `the line from "in" to "out" lies inside the vertex at its end: move its ends apart`
+  for `fan-migdal vertex=disk width=0.2`, points at the template. Once a statement has changed a line by its name,
+  restyling it, reshaping it, moving its label, or setting anything of its momentum arrow, an error found while drawing that line points
+  at the last such statement. A statement that only sets the label's text leaves the error where it was, unless
+  the label takes its place from the template, as `in-leg "k"` takes `below`.
+- Fix the first error first. A template whose own check fails, as in `fock: height= needs vertical`, draws nothing, so
   every line attached to its vertices reports `unknown vertex` as well. An unknown or mistyped option
   (`ladder: unknown option "rungs"`, `ladder: n expects a number`) is only left out, and the template still draws.
 
@@ -99,12 +103,39 @@ a -> c fermion "G"
 
 A line names a vertex that its term does not have. Check the spelling first. A vertex belongs to its term: after `=`,
 `+` or `|` a new term begins, and its lines cannot reach a vertex of the term before. A template's vertices have names
-too (`a`, `b`, `v0`, …), which its By hand tab shows ([Source tabs](/docs/guides/source-tabs)), and so does `grid` on
-a line of its own.
+too: the vertex where the particle comes in is `in`, the one where it goes out is `out`, and the
+[template reference](/docs/reference/templates) lists the others. The template's By hand tab shows the vertices under
+the names they have now ([Source tabs](/docs/guides/source-tabs)), and `grid` on a line of its own writes them on the
+diagram, with a vertex's other names in brackets, as `a (in, out)` in `hartree`.
 
 A line may come before the vertex it names, but a label may not. Labelling a vertex before it is placed, or one that
 does not exist, gives `no vertex "c" here`, with the vertices placed so far, and the nearest of their names if one is
-close.
+close. In a term whose lines have names, as a template's do, the message is `no vertex or line "c" here`, and it
+lists the lines too ([A change that misses its line](#a-change-that-misses-its-line)).
+
+### A change that misses its line
+
+```txt
+sigma2 rainbow
+F13 "q"
+```
+
+> `no vertex or line "F13" here; did you mean F14 or F23? (a vertex or a line is changed after it is drawn; the vertices: in, v1, v2, out; the lines: in-leg, out-leg, G1, G2, G3, F14, F23)`
+
+A statement that starts with a name changes the vertex or the line of that name, and this term has neither. A
+template names its lines by what it draws, so the names can change with its options: the arcs of `sigma2` are named by
+the vertices they join, counted from 1 at the left, which makes them `F13` and `F24` in the crossed diagram but `F14`
+and `F23` in the rainbow. The message suggests the nearest name, or the lines whose names differ only in their
+numbers, and lists the vertices and the lines that the term has. A change must also come after its line, as a label
+comes after its vertex.
+
+```feynman source
+sigma2 rainbow
+F14 "q"
+```
+
+The [template reference](/docs/reference/templates) lists the lines of each template's example, the By hand tab
+writes each line with its `name=`, and `grid` on a line of its own writes the names beside the lines.
 
 ### Unknown option
 
@@ -116,13 +147,15 @@ a -> b fermion lable="G"
 > `unknown option "lable=" on a line; did you mean label=?`
 
 On a line, a vertex or a text, a misspelt option suggests the nearest option when one is close; otherwise the message
-lists them all. A template suggests the nearest option too, and always lists its options:
+lists them all. A template suggests the nearest option too, and always lists its options. An option with a value
+could also be named like one of the template's lines, as `sigma2 crossed G2="k-q"` sets the label of the line `G2`,
+so the message then lists the lines too:
 
 ```txt
 ladder n=3 rungs=phonon
 ```
 
-> `ladder: unknown option "rungs"; did you mean rung? (options: n, channel, rung, rungLabel, line, dressed, top, bottom, h, spacing, crossed)`
+> `ladder: unknown option "rungs"; did you mean rung? (options: n, channel, rung, rungLabel, line, dressed, top, bottom, h, spacing, crossed; lines: in1-leg, in2-leg, top1, bottom1, top2, bottom2, out1-leg, out2-leg, W1, W2, W3)`
 
 The [template reference](/docs/reference/templates#ladder) gives each option with its default. Here the rungs' style
 is `rung=`, and their label `rungLabel=`:
@@ -145,10 +178,34 @@ close to it, the message has the list alone. Followed by options or flags of the
 
 A misspelt or undefined line style gives `unknown word "D"`, followed by the line styles. On a leg, the message starts
 with `leg:`, and a style written straight after the vertex, as in `leg a D`, is read as the leg's direction and gives
-`leg: "D" is not a direction (…)`. In a template's option, as in `fan-migdal phonon=D`, it is `unknown line style "D"`.
+`leg: "D" is not a direction (…)`. In a template's option, as in `fan-migdal phonon=D`, it is
+`fan-migdal: phonon="D" is not a line style: phonon= sets a line's style`. A style whose base is not a line style, as
+after `style D = foo`, gives `unknown line style "D"` where a line uses it.
 
 If the page draws a block that the build reports this way, the style has reached the component but not the plugin:
 give both the same settings, as [Site-wide notation and unit](/docs/installation#site-wide-notation-and-unit) shows.
+
+### Two templates in one term
+
+```txt
+fock
+gw
+```
+
+> `gw names a vertex "in", and this term has one already (line 1): set gw beside it with |, in a term of its own`
+
+Most templates name their outer vertices `in` and `out` (or `in1`, `out1`, …), so two of them in one term would share
+those names, and the lines of the first would end on the vertices of the second. Set the second beside the first with `|`, or after an
+operator, so that each has a term of its own:
+
+```feynman source
+fock
+| gw
+```
+
+A vertex of your own named like a template's (`in at (0, 0)` before `fock`) gives the same error, which then adds
+`or give your vertex another name`. A line between two names of one vertex, such as `in -- a` after `hartree`, whose
+vertex `a` is also `in`, gives `in and a name one vertex, a: write a -- a … loop for a loop`.
 
 ### An arrow on a boson line
 
@@ -218,27 +275,27 @@ a -> b fermion "G^0" below
 a -- b phonon arc above "F^0"
 ```
 
-### Standing options without vertical
+### Options with nothing to do
 
 ```txt
-fock inner=chi
+fock height=3
 ```
 
-> `fock: inner= needs vertical: the inner diagram sits on the straight interaction of the standing self-energy`
+> `fock: height= needs vertical: only the self-energy standing up uses it (lying down, width= sets its size)`
 
-`fock`, `gw` and `fan-migdal` take options that only their standing forms use, and each of them is an error where it
-would do nothing:
+The self-energy templates refuse these options where they would do nothing:
 
-- `height=` needs `vertical`, and so do the options of the inner diagram, which `fock` and `fan-migdal` take:
-  `inner=`, `chi=`, `vtop=`, `momtop=`, `ladder=`, `rung=` and `rungLabel=`;
-- `ladder=`, `rung=` and `rungLabel=` also need `inner=bubble`, since the rungs go inside the bubble;
-- `chi=`, `vtop=` and `momtop=` also need `inner=`, since without an inner diagram they have nothing to label.
+- in `fock`, `gw` and `fan-migdal`, `height=` needs `vertical`: lying down, `width=` sets the size;
+- in `fock` and `fan-migdal`, `ladder=`, `rung=` and `rungLabel=` need `inner=bubble`, since the rungs go inside the
+  bubble, and `chi=`, `vtop=` and `momtop=` need `inner=`, since without an inner diagram they have nothing to label.
 
 ```feynman source
-fock vertical inner=chi
+fock vertical height=3
 ```
 
-[Self-energies](/docs/guides/self-energies#standing-up) describes the standing forms and their options.
+[Self-energies](/docs/guides/self-energies#standing-up) describes the standing forms, and
+[Inside the interaction](/docs/guides/self-energies#inside-the-interaction) the inner diagram, lying down or
+standing up.
 
 ### A height too short for the momentum arrow
 

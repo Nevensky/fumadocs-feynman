@@ -70,20 +70,26 @@ Every colour is a variable named `--feyn-<token>`, after the tokens that `color=
 ### Hues
 
 Five hues mark the particles and the couplings. Each has a `-text` variant for the labels drawn in it, which stays
-readable as text on the page's background.
+readable as text on the page's background. Two vertices have colours of their own: a green marks charge vertices, and
+is readable as text as it is, so it has no `-text` variant; a pale yellow marks electron–phonon (`eph`) vertices, and
+labels drawn in it (`color=eph` on a line) take `--feyn-eph-text`, darker in light mode, where the yellow does not read
+on white. A vertex's own label is in ink.
 
 | Variable | Light | Dark | Draws |
 | --- | --- | --- | --- |
 | `--feyn-electron` | `#2350c8` | `#6688f2` | electron lines and their arrows, bubbles and lenses |
-| `--feyn-phonon` | `#c26a00` | `#c67c18` | phonon lines, `eph` vertices |
+| `--feyn-phonon` | `#c26a00` | `#c67c18` | phonon lines |
 | `--feyn-photon` | `#b5306c` | `#d95e94` | photon, Coulomb, screened and field lines, `dipole` vertices |
 | `--feyn-c4` | `#0b8aa3` | `#169fb6` | teal: `current` vertices, and Hedin's vertex Γ (`gamma=` on `gw` and `bubble`, and `hedin-vertex`) |
 | `--feyn-c5` | `#6d45c4` | `#9372ee` | violet: gluon lines, `spin` vertices, the T matrix of `gt` and `gt-bse`, Λ in `parquet` |
+| `--feyn-charge` | `#49a078` | `#49a078` | green: `charge` vertices |
+| `--feyn-eph` | `#f6e27f` | `#f6e27f` | pale yellow: `eph` vertices |
 | `--feyn-electron-text` | `#2350c8` | `#93adff` | labels in the electron hue |
 | `--feyn-phonon-text` | `#92500a` | `#f0aa4f` | labels in the phonon hue |
 | `--feyn-photon-text` | `#a1295f` | `#f286b5` | labels in the photon hue |
+| `--feyn-eph-text` | `#8c6d0b` | `#f6e27f` | labels in the `eph` yellow |
 | `--feyn-c4-text` | `#076a80` | `#5cc8dc` | teal labels, and the vertex names that `grid` writes |
-| `--feyn-c5-text` | `#5a37a8` | `#b9a2ff` | violet labels |
+| `--feyn-c5-text` | `#5a37a8` | `#b9a2ff` | violet labels, and the line names that `grid` writes |
 
 ### Ink, muted and surface
 

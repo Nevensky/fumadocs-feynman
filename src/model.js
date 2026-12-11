@@ -37,10 +37,11 @@ export const bareOf = (s) => BARE[STYLE_ALIASES[s] || s] || s;
 // size: px for the small glyphs, units (u) for blobs, boxes and triangles
 export const SHAPES = {
   dot: { kind: 'dot', r: 3, color: 'ink' },
-  charge: { kind: 'dot', r: 3.4, color: 'ink' },
+  // the density ρ in green, the current j in teal
+  charge: { kind: 'dot', r: 3.4, color: 'charge' },
   current: { kind: 'dot', r: 3.6, color: 'c4' },
-  // couplings in their particle's hue: electron-phonon g (amber), dipole d·E (rose), spin σ·B (violet)
-  eph: { kind: 'dot', r: 3.6, color: 'phonon' },
+  // couplings: electron-phonon g in a pale yellow of its own; dipole d·E (rose) and spin σ·B (violet) in their particle's hue
+  eph: { kind: 'dot', r: 3.6, color: 'eph' },
   dipole: { kind: 'dot', r: 3.6, color: 'photon' },
   spin: { kind: 'dot', r: 3.6, color: 'c5' },
   none: { kind: 'none', r: 0 },
@@ -69,6 +70,17 @@ export function endpoint(e) {
   return k > 0 ? { node: s.slice(0, k), anchor: s.slice(k + 1) } : { node: s };
 }
 
+/**
+ * A line name without its trailing number groups, before an optional -leg: G2 → G, W0_2 → W, top0_1 → top,
+ * line2_3 → line, in2-leg → in-leg, in2-leg1 → in-leg. A name without numbers is its own stem.
+ */
+export function stemOf(name) {
+  const m = /^(.*?)(\d+(?:_\d+)*)?(-leg)?(\d+)?$/.exec(String(name));
+  if (!m) return name;
+  const base = m[1] || name, leg = m[3] || '';
+  return m[2] || m[4] ? `${base}${leg}` : name;
+}
+
 export class Term {
   constructor() {
     this.nodes = new Map();
@@ -77,11 +89,18 @@ export class Term {
     this.caption = null;
     this.title = null; // set by templates: used for the aria description
     this._anon = 0;
+    // other names for vertices: a template calls its outer vertices in and out and keeps their earlier names
+    // (a and b, a0 and b2, …) here, mapped to the vertex they stand for
+    this.aliases = new Map();
   }
   /** Add a vertex. shape: a key of SHAPES. opts: { label, pos, color, r, w, h, dir, faint } */
   node(name, x, y, shape = 'dot', opts = {}) {
     this.nodes.set(name, { name, x, y, shape, opts });
     return name;
+  }
+  /** A vertex by its name, or by an alias of it; undefined when there is none. */
+  vertex(name) {
+    return this.nodes.get(name) ?? this.nodes.get(this.aliases.get(name));
   }
   /** An invisible point (ends of external legs). Its name starts with '#', which the language cannot write. */
   pt(x, y) {
@@ -94,9 +113,22 @@ export class Term {
    * styles get 'fwd' and the others none.
    * opts: { arrow, label, side, dist, pos, bend, loop, dir, size, cw, mom, momside, momdir, mompos, color, width, amp, wl, faint, dressed, bare }
    */
-  edge(from, to, style = 'fermion', opts = {}) {
-    this.edges.push({ from: endpoint(from), to: endpoint(to), style, opts: { ...opts } });
+  edge(from, to, style = 'fermion', opts = {}, name = null) {
+    // a line's name lives beside its options, so that a shared options object can never carry one name to two lines
+    const e = { from: endpoint(from), to: endpoint(to), style, opts: { ...opts } };
+    if (name) e.name = name;
+    this.edges.push(e);
     return this;
+  }
+  /** The lines of the term named `name`, or, when none is, those whose stem is `name` (G for G1, G2; W for W0_2). */
+  lines(name) {
+    const exact = this.edges.filter((e) => e.name === name);
+    if (exact.length) return exact;
+    // the pieces of one numbered line or bubble: line2 for line2_1, line2_2; top0 for top0_1; in2-leg for in2-leg1
+    const esc = String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const piece = new RegExp(/-leg$/.test(name) ? `^${esc}\\d+$` : `^${esc}(?:_\\d+)+$`);
+    const pieces = this.edges.filter((e) => e.name && piece.test(e.name));
+    return pieces.length ? pieces : this.edges.filter((e) => e.name && stemOf(e.name) === name);
   }
   text(str, x, y, opts = {}) {
     this.texts.push({ text: str, x, y, opts });

@@ -95,7 +95,7 @@ site-wide notation, register a component made with [`createFeynman`](#createfeyn
       type: 'boolean',
       default: 'false',
       description:
-        'Draw the drafting grid of whole units, with the name of every vertex, as a grid statement in the source does.',
+        'Draw the drafting grid of whole units, with the name of every vertex, and the name of every named line, in violet, as a grid statement in the source does.',
     },
     copy: {
       type: 'boolean',
@@ -128,7 +128,7 @@ site-wide notation, register a component made with [`createFeynman`](#createfeyn
   `span.feyn-term`, with its caption in a `span.feyn-cap`. Each term shares a `span.feyn-pair` with the operator
   before it, so that the two never wrap apart.
 - In the SVG, labels and free texts are `text.feyn-lab` elements. The drafting grid is drawn in two `g.feyn-grid`
-  groups: its lines under the diagram, and the vertex names over it.
+  groups: its lines under the diagram, and the vertex and line names over it.
 - When the source has errors, the `div` holds an error box instead (class `feyn-error`, `role="alert"`). It lists
   the errors with their line numbers above the numbered source.
 - With `copy`, `div.feyn-root` holds the figure in a `div` of its own, followed by `button.feyn-copy`. The button

@@ -200,7 +200,7 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
 {
   const term = (src, k = 0) => parse(src).items[k].term;
   const count = (t, style) => t.edges.filter((e) => e.style === style).length;
-  const xOf = (t, name) => t.nodes.get(name).x;
+  const xOf = (t, name) => t.vertex(name).x;
   // GT drawn like GW (the paper's Fig. 2): two half-circle rails, n radial rungs plus the two along the base line
   const arch = term('gt dir=left');
   ok(count(arch, 'screened') === 5 && count(arch, 'fermion') === 5, 'gt: 5 rungs W; outer rail, inner rail, base line and two legs');
@@ -212,13 +212,13 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(term('gt n=5').nodes.size >= 14, 'n radial rungs');
   // dir=right is the mirror image, with the same lines
   const L = term('gt box n=1 dir=left'), R = term('gt box n=1');
-  ok([...L.nodes.values()].every((n) => Math.abs(R.nodes.get(n.name).x + n.x) < 1e-9 && R.nodes.get(n.name).y === n.y), 'gt dir=right mirrors every vertex of dir=left');
+  ok([...L.nodes.values()].every((n) => Math.abs(R.vertex(n.name).x + n.x) < 1e-9 && R.vertex(n.name).y === n.y), 'gt dir=right mirrors every vertex of dir=left');
   ok(L.edges.length === R.edges.length && L.edges.every((e, i) => e.from.node === R.edges[i].from.node && e.to.node === R.edges[i].to.node), 'the mirror keeps every line and its direction');
   ok(R.edges.find((e) => e.from.anchor === 'nw' || e.to.anchor === 'nw') && !L.edges.some((e) => e.from.anchor === 'nw' && e.to.node === 'b1'), 'mirrored box anchors swap east and west');
   // main line on y = 0: the external electron, unless center
   const lad = term('gt ladder');
   ok([...lad.nodes.values()].filter((n) => /^b\d/.test(n.name)).every((n) => Math.abs(n.y) < 1e-9), 'gt ladder: the external line 1–3 lies on y = 0');
-  ok(Math.abs(term('gt box center').nodes.get('T').y) < 1e-9, 'center puts the T box on the axis');
+  ok(Math.abs(term('gt box center').vertex('T').y) < 1e-9, 'center puts the T box on the axis');
   // the paper's Fig. 3
   const bse = parse('gt-bse dir=left');
   ok(bse.items.length === 3 && bse.items[1].op === '=' && bse.items[2].op === '+', 'gt-bse: T box = closed WKWKW + closed WKT');
@@ -229,12 +229,12 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(/forms are arch, box and ladder/.test(e('gt form=ring')), 'unknown gt form');
   // Hedin's expansion: arcs above and below
   const ex = term('arcs above="15 24" below="36"');
-  ok(count(ex, 'screened') === 3 && ex.nodes.has('v6') && !ex.nodes.has('v7'), 'arcs: 3 arcs on 6 vertices');
+  ok(count(ex, 'screened') === 3 && ex.vertex('v6') && !ex.vertex('v7'), 'arcs: 3 arcs on 6 vertices');
   ok(ex.edges.filter((x) => x.style === 'screened').every((x) => x.opts.over), 'arcs pass over the arcs they cross');
   ok(/vertex 3 has no arc/.test(e('arcs above="12 45"')), 'arcs: every vertex ends an arc');
   ok(/ends 2 arcs/.test(e('arcs above="12 13"')), 'arcs: no vertex ends two');
   // vertex corrections
-  ok(term('vertex-correction').nodes.has('A') && term('vertex-correction n=2').nodes.has('A2'), 'vertex-correction keeps A and B at first order, A1, A2, ... beyond');
+  ok(term('vertex-correction').vertex('A') && term('vertex-correction n=2').vertex('A2'), 'vertex-correction keeps A and B at first order, A1, A2, ... beyond');
   const hv = render('hedin-vertex');
   ok(hv.errors.length === 0 && (hv.html.match(/<svg/g) || []).length === 3 && (hv.html.match(/<polygon/g) || []).length === 4, 'hedin-vertex: three terms, Γ in two of them');
   const t3svg = render('hedin-vertex').html.split('<svg')[3];
@@ -247,17 +247,22 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(tr.texts.map((x) => x.text).join(' ') === 'e_1 h e_2', 'trion: lines e_1, h, e_2');
   ok(term('trion positive').texts.map((x) => x.text).join(' ') === 'h_1 e h_2', 'trion positive: h_1, e, h_2');
   ok(term('biexciton').texts.map((x) => x.text).join(' ') === 'e_1 h_1 e_2 h_2', 'biexciton: e_1, h_1, e_2, h_2');
-  const holes = tr.edges.filter((x) => x.style === 'fermion' && Math.abs(tr.nodes.get(x.from.node).y) < 1e-9);
+  const holes = tr.edges.filter((x) => x.style === 'fermion' && Math.abs(tr.vertex(x.from.node).y) < 1e-9);
   ok(holes.length > 0 && holes.every((x) => x.opts.flip), 'the hole line runs against the electrons');
   ok((render('trion').svg.match(/M5 0L-4 -4\.5L-2 0L-4 4\.5Z/g) || []).length === 13, 'trion: one arrow per propagator, also where a rung splits a line');
   ok(e('arcs below="13 24"') === '' && e('arcs') === '', 'arcs: below= alone works, and with neither the default is above="13 24"');
-  const lab1 = term('nbody lines="e h e" rungs="13 12"').edges.find((x) => x.opts.label === 'W');
-  ok(lab1 && lab1.from.node === 'v1_2' && lab1.to.node === 'v2_2', 'the rung label goes on the first rung between neighbours, not on one that skips a line');
+  const nb = term('nbody lines="e h e" rungs="13 12"'), lab1 = nb.edges.find((x) => x.opts.label === 'W');
+  ok(lab1 && nb.vertex(lab1.from.node) === nb.vertex('v1_2') && nb.vertex(lab1.to.node) === nb.vertex('v2_2'), 'the rung label goes on the first rung between neighbours, not on one that skips a line');
   const lab2 = term('nbody lines="e h e" rungs="13"').edges.find((x) => x.opts.label === 'W');
   ok(lab2 && Math.abs(lab2.opts.pos - 0.25) < 1e-9, 'with only a skipping rung, its label sits between the first two lines');
-  ok(term('gt ladder rungLabel=W').edges.find((x) => x.opts.label === 'W').opts.side === 'right' && !term('gt ladder rungLabel=W dir=left').edges.find((x) => x.opts.label === 'W').opts.side, 'the mirror turns the default side of a straight line’s label over');
+  // the mirror marks its lines, and the renderer puts a straight line's label on the right where nothing places it
+  const wLab = (src) => { const m = /<text class="feyn-lab" x="(-?[\d.]+)" y="(-?[\d.]+)"[^>]*>(?:<tspan[^>]*>)?W</.exec(render(src, { id: 'x' }).svg); return m ? [+m[1], +m[2]] : null; };
+  const [wr, wl] = [wLab('gt ladder rungLabel=W'), wLab('gt ladder rungLabel=W dir=left')];
+  ok(term('gt ladder rungLabel=W').edges.find((x) => x.opts.label === 'W').mirrored && !term('gt ladder rungLabel=W').edges.find((x) => x.opts.label === 'W').opts.side
+    && !term('gt ladder rungLabel=W dir=left').edges.find((x) => x.opts.label === 'W').mirrored && wr && wl && Math.abs(wr[0] + wl[0]) < 0.6 && Math.abs(wr[1] - wl[1]) < 0.6,
+  'the mirror turns the default side of a straight line’s label over');
   ok(/X⁻/.test(term('trion').title) && /X⁺/.test(term('trion lines="e h h"').title) && /^ladder/.test(term('trion lines="e e e"').title) && /biexciton/.test(term('biexciton').title), 'trion and biexciton are named by their particles');
-  ok(term('gt ladder numbers').nodes.get('b1').opts.pos === 'ne' && term('gt ladder numbers legs=false').nodes.get('b1').opts.pos === 'e', 'with legs, the end numbers go above the legs (the spin labels sit below)');
+  ok(term('gt ladder numbers').vertex('b1').opts.pos === 'ne' && term('gt ladder numbers legs=false').vertex('b1').opts.pos === 'e', 'with legs, the end numbers go above the legs (the spin labels sit below)');
   ok(/overlap/.test(e('nbody lines="e h e" rungs="12+23"')) && /between 1 and 3/.test(e('nbody lines="e h e" rungs="14"')) && /not e/.test(e('nbody lines="e x"')), 'nbody explains bad lines and rungs');
 }
 
@@ -285,15 +290,21 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
     try { const b = render(expand(src), { id: 'x' }); why = b.errors.length ? JSON.stringify(b.errors) : differ(render(src, { id: 'x' }).html, b.html); } catch (e) { why = e.message; }
     ok(!why, `${src}: expand() draws the same picture (${why})`);
   }
+  // the shapes of inner= lying down and gamma= standing up, at units where By hand's four decimals could move a px
+  for (const unit of [24, 30, 56]) for (const src of ['fock inner=chi mom=q', 'fan-migdal inner=bubble ladder=2 mom=q momside=out', 'gw vertical gamma="\\Gamma" mom=q', 'gw vertical gamma="\\Gamma" mom=q momside=out dir=left legLabel=k']) {
+    let why = 'threw';
+    try { const b = render(expand(src, { unit }), { id: 'x', unit }); why = b.errors.length ? JSON.stringify(b.errors) : differ(render(src, { id: 'x', unit }).html, b.html); } catch (e) { why = e.message; }
+    ok(!why, `${src} at ${unit} px per unit: expand() draws the same picture (${why})`);
+  }
   {
     const src = 'fock vertical inner=chi mom=q momside=out', hand = expand(src, { unit: 30 }), b = render(hand, { id: 'x', unit: 30 });
     const why = b.errors.length ? JSON.stringify(b.errors) : differ(render(src, { id: 'x', unit: 30 }).html, b.html);
-    ok(!why && !/^unit/m.test(hand) && /^b at \(0, 6\.1267\)$/m.test(hand) && /^X at .* w=1\.0667 h=1\.8667$/m.test(hand), `expand() at the site's unit sizes the templates by it, and leaves the unit to the site (${why})`);
+    ok(!why && !/^unit/m.test(hand) && /^out at \(0, 6\.1267\)$/m.test(hand) && /^X at .* w=1\.0667 h=1\.8667$/m.test(hand), `expand() at the site's unit sizes the templates by it, and leaves the unit to the site (${why})`);
   }
   ok(/^unit 30$/m.test(expand('unit 30\nfock vertical mom=q', { unit: 30 })) && !/^unit/m.test(expand('fock vertical mom=q', { unit: 30 })), "the block's own unit is kept, the site's left to the site");
   ok(templatesIn('fock\n+ gw').join() === 'fock,gw' && templatesIn('a at 0,0; b at 1,0\na -> b fermion').length === 0, 'templatesIn names the templates a block uses');
   const fock = expand('fock');
-  ok(/^a at \(0, 0\)$/m.test(fock) && /^a -> b fermion side=right "G\^0"$/m.test(fock) && /^a -- b coulomb bend=0.45 "v"$/m.test(fock), 'expand writes vertices and lines');
+  ok(/^in at \(0, 0\)$/m.test(fock) && /^in -> out fermion side=right name=G "G\^0"$/m.test(fock) && /^in -- out coulomb bend=0.45 name=v "v"$/m.test(fock), 'expand writes vertices and lines');
   ok(/^unit 30$/m.test(expand('unit 30\nfock')) && /^style D = photon$/m.test(expand('style D = photon\na at 0,0; b at 2,0\na -- b D')), 'unit and style are kept');
   const eq = expand('gw\n| fock\n\\\\ + hartree');
   ok(/^\|$/m.test(eq) && /^\\\\ \+$/m.test(eq), 'an equation keeps its operators, | and \\\\, each on a line of its own');
@@ -306,14 +317,17 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
 {
   const term = (src) => parse(src).items[0].term;
   const e = (src) => render(src).errors.map((x) => x.message).join(' | ');
-  const a = term('fock\na "\\rho_{n\\mathbf{k}}" pos=below color=c5').nodes.get('a');
+  const a = term('fock\na "\\rho_{n\\mathbf{k}}" pos=below color=c5').vertex('a');
   ok(a.opts.label === '\\rho_{n\\mathbf{k}}' && a.opts.pos === 'below' && a.opts.color === 'c5' && a.x === 0, 'a template vertex takes a label, pos and colour after the fact, and stays put');
-  ok(term('fock\na current').nodes.get('a').shape === 'current', 'and a shape');
+  ok(term('fock\na current').vertex('a').shape === 'current', 'and a shape');
   ok(/write pos=below/.test(e('fock\na "x" below')), 'a page word on an existing vertex points to pos=');
   ok(/an existing vertex takes/.test(e('fock\na wobble')), 'an unknown word on an existing vertex is an error');
   ok(term('(0,0) -> (2,0) fermion arrowpos=0.25').edges[0].opts.arrowPos === 0.25 && /fraction along the line/.test(e('(0,0) -> (2,0) fermion arrowpos=2')), 'arrowpos= places the arrow');
   ok(term('(0,0) -- (2,0) impurity marker=none').edges[0].opts.marker === 'none' && /cross or none/.test(e('(0,0) -- (2,0) impurity marker=x')), 'marker= is cross or none');
-  for (const [s, tok] of [['eph', 'phonon'], ['dipole', 'photon'], ['spin', 'c5']]) ok(render(`a at 0,0 ${s}`).svg.includes(`fill:var(--feyn-${tok},`), `${s} vertices are ${tok}`);
+  for (const [s, tok] of [['eph', 'eph'], ['charge', 'charge'], ['dipole', 'photon'], ['spin', 'c5']]) ok(render(`a at 0,0 ${s}`).svg.includes(`fill:var(--feyn-${tok},`), `${s} vertices are ${tok}`);
+  ok(render('a at 0,0 eph').svg.includes('var(--feyn-eph,#f6e27f)') && render('a at 0,0 charge').svg.includes('var(--feyn-charge,#49a078)'), 'eph vertices are a pale yellow, charge vertices a green');
+  ok(render('a at 0,0; b at 2,0\na -- b phonon').svg.includes('var(--feyn-phonon,#c26a00)'), 'phonon lines keep the amber that eph vertices had');
+  ok(/stroke:var\(--feyn-eph-text,#8c6d0b\)|fill:var\(--feyn-eph-text,#8c6d0b\)/.test(render('a at 0,0; b at 2,0\na -- b phonon color=eph "g"').svg), 'a label in the eph yellow takes eph-text, which reads on white');
   const lens = render('X at (0,0) lens "\\chi"\n(-1.5,0) -- X coulomb').svg;
   ok(/<path d="M0 -28A32.5 32.5 0 0 0 0 28A32.5 32.5 0 0 0 0 -28Z"/.test(lens) && lens.includes('fill:var(--feyn-electron,'), 'an upright lens 0.8 x 1.4 units, tinted like the bubble');
   ok(/<path d="M-60 0L-16 0"/.test(lens), 'a line stops at the edge of a lens');
@@ -325,29 +339,196 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   const term = (src) => parse(src).items[0].term;
   const e = (src) => render(src).errors.map((x) => x.message).join(' | ');
   const up = term('fock vertical'), arc = up.edges.find((x) => x.style === 'fermion' && x.opts.bend);
-  ok(up.nodes.get('a').x === up.nodes.get('b').x && up.nodes.get('b').y > up.nodes.get('a').y, 'vertical puts b straight above a');
-  ok(arc && arc.from.node === 'a' && arc.to.node === 'b' && arc.opts.bend < 0, 'the electron runs up, arcing round on the right');
+  ok(up.vertex('a').x === up.vertex('b').x && up.vertex('b').y > up.vertex('a').y, 'vertical puts b straight above a');
+  ok(arc && arc.from.node === 'in' && arc.to.node === 'out' && arc.opts.bend < 0, 'the electron runs up, arcing round on the right');
   ok(term('fock vertical dir=left').edges.find((x) => x.style === 'fermion' && x.opts.bend).opts.flip === true, 'dir=left reverses it');
   ok(['fock vertical', 'fock vertical inner=chi', 'gw vertical', 'fan-migdal vertical inner=bubble'].every((s2) => term(s2).edges.filter((x) => x.style !== 'fermion').every((x) => !x.opts.arrow || x.opts.arrow === 'none')),
     'a standing interaction carries no arrow: an arrow marks a fermion');
   const chi = term('fock vertical inner=chi');
-  ok(chi.nodes.get('X').shape === 'lens' && chi.nodes.has('c') && chi.nodes.has('d') && chi.nodes.get('X').opts.label === '\\chi', 'inner=chi: the lens X between c and d');
+  ok(chi.vertex('X').shape === 'lens' && chi.vertex('c') && chi.vertex('d') && chi.vertex('X').opts.label === '\\chi', 'inner=chi: the lens X between c and d');
   const bub = term('fock vertical inner=bubble ladder=2');
-  ok(bub.edges.filter((x) => x.style === 'screened').length === 2 && bub.nodes.has('l2') && bub.nodes.has('r2'), 'inner=bubble ladder=2: two rungs across the bubble');
-  ok(term('fan-migdal vertical inner=chi').nodes.get('X').opts.label === '\\Pi', 'in a phonon line the inner response is Π');
-  ok(/needs vertical/.test(e('fock inner=chi')) && /chi \(a lens\) and bubble/.test(e('fock vertical inner=loop')) && /room/.test(e('fock vertical inner=chi height=1')), 'inner= is checked');
-  ok(/do not go together/.test(e('gw vertical gamma="\\Gamma"')), 'gw: vertical and gamma= together is an error');
+  ok(bub.edges.filter((x) => x.style === 'screened').length === 2 && bub.vertex('l2') && bub.vertex('r2'), 'inner=bubble ladder=2: two rungs across the bubble');
+  ok(term('fan-migdal vertical inner=chi').vertex('X').opts.label === '\\Pi', 'in a phonon line the inner response is Π');
+  ok(/chi \(a lens\) and bubble/.test(e('fock vertical inner=loop')) && /chi \(a lens\) and bubble/.test(e('fock inner=loop')) && /room/.test(e('fock vertical inner=chi height=1')) && /room/.test(e('fock inner=chi width=2')), 'inner= is checked, standing and lying');
+  // lying down, the interaction rises from a, crosses the top through the inner diagram and comes down to b
+  const lchi = term('fock inner=chi');
+  ok(!e('fock inner=chi') && lchi.vertex('X').shape === 'lens' && lchi.vertex('X').opts.dir === 'right' && lchi.vertex('c').y === lchi.vertex('d').y && lchi.vertex('c').y > 0.5
+    && lchi.edges.some((x) => x.name === 'v1' && x.opts.bend > 0) && lchi.vertex('in').y === 0, 'lying down, inner=chi: a lens X lying between c and d, above the electron line');
+  const lbub = term('fan-migdal inner=bubble ladder=2');
+  ok(lbub.vertex('t2').x - lbub.vertex('t1').x > 0.9 && lbub.vertex('u1').y > 0.3 && lbub.edges.filter((x) => x.style === 'screened').length === 2, 'lying down, inner=bubble ladder=2: two rungs, the bubble clear of the electron line');
+  ok(!e('fock inner=chi width=2.6') && /give it 2\.6 at least/.test(e('fock inner=chi width=2.5')), 'lying down, the minimum width the error asks for is accepted');
+  // each piece turns through a quarter circle or less, so that it stays in the box between its ends: a bend of
+  // tan(22.5°)/2 ≈ 0.2071 at most, at the default width exactly, and less wider or narrower (the narrowest a bubble
+  // with rungs takes used to swing a piece out over the legs)
+  const pieceBends = (src) => term(src).edges.filter((x) => /^[Fv][12]$/.test(x.name)).map((x) => x.opts.bend);
+  ok(['fock inner=chi', 'fan-migdal inner=bubble ladder=2', 'fock inner=bubble ladder=6 mom=q'].every((x) => pieceBends(x).every((b) => b === 0.2071))
+    && ['fock inner=chi width=2.6', 'fan-migdal inner=bubble ladder=6 width=7.85', 'fock inner=bubble ladder=3 width=5', 'fock inner=chi width=6'].every((x) => pieceBends(x).every((b) => b > 0 && b < 0.2071)),
+    'lying down, the pieces turn through a quarter circle at the default width, and less at any other');
+  ok(!e('fan-migdal inner=bubble ladder=2\nF1 above\nF2 below') && !e('fock inner=bubble ladder=3\nv1 above'), 'a quarter turn is 45° exactly, so the page words above and below apply to it');
+  // wider than the default the pieces flatten only until they leave the line at 60° (a bend of tan(15°)/2 ≈ 0.134), and
+  // then the inner diagram rises with the width, so that a zigzag's teeth keep clear of the electron line
+  const wide = (src) => { const tm = term(src); return { bends: pieceBends(src), y: tm.vertex('c').y }; };
+  ok(['fock inner=chi dressed width=12.8', 'fan-migdal inner=bubble ladder=3 dressed width=14.464', 'fan-migdal inner=chi width=9.6'].every((x) => { const w = wide(x); return w.bends.every((b) => b >= 0.1339 && b <= 0.1341) && w.y > 1; })
+    && wide('fock inner=chi width=4').y === 0.9 && wide('fock inner=chi width=4').bends.every((b) => b > 0.134),
+    'lying down, a wide width= flattens the pieces to 60° at most, and then raises the inner diagram');
+  // standing GWΓ: the momentum arrow between W and G, labelled or not, mirrored or not; the in-leg shows 1.1 units whatever vertex= is
+  const wOpts = (src) => term(src).edges.find((x) => x.name === 'W').opts;
+  // (the arrow takes the side opposite W's label, which is set away from G whether W is labelled or not, and turned over
+  // by the mirror image; the arrow's place in the SVG: the x of its shaft against W's, at x = 0)
+  const arrowX = (src) => { const m = /<path d="M(-?[\d.]+) -?[\d.]+(?:L-?[\d.]+ -?[\d.]+)+" style="stroke:var\(--feyn-muted/.exec(render(src, { id: 'x' }).svg); return m ? +m[1] : NaN; };
+  ok(!wOpts('gw vertical gamma="\\Gamma" mom=q W=""').side && !wOpts('gw vertical gamma="\\Gamma" mom=q W="" dir=left').side
+    && term('gw vertical gamma="\\Gamma" W="" dir=left').edges.find((x) => x.name === 'W').mirrored && wOpts('gw vertical gamma="\\Gamma" mom=q momside=out').momside === 'left'
+    && arrowX('gw vertical gamma="\\Gamma" mom=q W=""') > 0 && arrowX('gw vertical gamma="\\Gamma" mom=q W="" dir=left') < 0
+    && arrowX('gw vertical gamma="\\Gamma" dir=left W=""\nW mom=q') < 0 && arrowX('gw vertical gamma="\\Gamma" W=""\nW mom=q') > 0
+    && arrowX('gw vertical gamma="\\Gamma" dir=left\nW mom=q') < 0 && arrowX('gw vertical gamma="\\Gamma" mom=q momside=out dir=left') > 0,
+    'gw vertical gamma=: the momentum arrow between W and G, given on the template line or later by name, mirrored or not; outside with momside=out');
+  // a label given later by W's name goes where the template's own option would put it, away from G, mirrored or not, and
+  // with momside=out low on W, below the arrow (labelX: the x of a label's text; W is at x = 0, G at +x, or -x mirrored)
+  const labelAt = (src, txt) => { const m = new RegExp(`<text class="feyn-lab" x="(-?[\\d.]+)" y="(-?[\\d.]+)"[^>]*>(?:<tspan[^>]*>)?${txt}<`).exec(render(src, { id: 'x' }).svg); return m ? { x: +m[1], y: +m[2] } : null; };
+  const arrowY = (src) => { const m = /<path d="M-?[\d.]+ (-?[\d.]+)(?:L-?[\d.]+ -?[\d.]+)+" style="stroke:var\(--feyn-muted/.exec(render(src, { id: 'x' }).svg); return m ? +m[1] : NaN; };
+  ok(labelAt('gw vertical gamma="\\Gamma" dir=left\nW ""\nW "x"', 'x').x > 0 && labelAt('gw vertical gamma="\\Gamma"\nW ""\nW "x"', 'x').x < 0
+    && labelAt('gw vertical gamma="\\Gamma" W="" mom=q momside=out\nW "x"', 'x').y > arrowY('gw vertical gamma="\\Gamma" W="" mom=q momside=out\nW "x"')
+    && labelAt('gw vertical gamma="\\Gamma" W="" mom=q momside=out dir=left\nW "x"', 'x').y > arrowY('gw vertical gamma="\\Gamma" W="" mom=q momside=out dir=left\nW "x"')
+    && arrowX('gw vertical gamma="\\Gamma" dir=left\nW ""\nW mom=q') < 0,
+    'gw vertical gamma=: a label given later by name sits away from G, and below the arrow with momside=out, mirrored or not');
+  // the arrow takes the side opposite the label in any order of statements, and the two directions stay mirror images
+  // (with dir=right G is on +x, so an arrow between W and G has x > 0; a later side= on the label sends it to the other side)
+  const flows = [['', ''], ['\nW mom=q', '\nW mom=q'], ['\nW ""\nW mom=q', '\nW ""\nW mom=q'], ['\nW "x"\nW mom=q', '\nW "x"\nW mom=q'],
+    ['\nW mom=q\nW side=right', '\nW mom=q\nW side=left'], [' W=""\nW mom=q\nW "x" side=right', ' W=""\nW mom=q\nW "x" side=left'],
+    [' mom=q\nW "x"\nW side=right', ' mom=q\nW "x"\nW side=left'], [' W="" mom=q\nW "x" side=right', ' W="" mom=q\nW "x" side=left'],
+    [' mom=q momside=out\nW mom=""\nW mom=q', ' mom=q momside=out\nW mom=""\nW mom=q'], [' mom=q', ' mom=q']];
+  const gws = (rest, left) => { const [opts, stmts] = rest.startsWith(' ') ? [rest.split('\n')[0], rest.slice(rest.split('\n')[0].length)] : ['', rest]; return `gw vertical gamma="\\Gamma"${opts}${left ? ' dir=left' : ''}${stmts}`; };
+  const between = (x, left) => (left ? x < 0 : x > 0);
+  const wantBetween = [true, true, true, true, false, false, false, false, true, true];
+  ok(flows.every(([r, l], i) => {
+    const xr = arrowX(gws(r, false)), xl = arrowX(gws(l, true));
+    return (r === '' || (between(xr, false) === wantBetween[i] && between(xl, true) === wantBetween[i] && Math.abs(xr + xl) < 0.02));
+  }), 'gw vertical gamma=: the arrow opposite the label in any order of statements, and dir=left its mirror image');
+  // a label taken away and given again by the line's name goes back where the template put it (fock's and gw's G are
+  // labelled below, on their right, which the template gives them with no place of its own), and so does an arrow
+  // given after the label is taken away: on the other side
+  const at = (src, txt) => labelAt(src, txt);
+  const muted = (src) => [...render(src, { id: 'x', unit: 40 }).svg.matchAll(/<path d="(M[^"]+)" style="stroke:var\(--feyn-muted/g)].map((m) => m[1]).join(' ');
+  ok(['fock', 'gw', 'fock vertical', 'gw gamma="\\Gamma"'].every((tp) => { const a = at(`${tp} G="x"`, 'x'), b = at(`${tp}\nG ""\nG "x"`, 'x'); return a && b && a.x === b.x && a.y === b.y; })
+    && muted('fock\nG mom=q') === muted('fock\nG ""\nG mom=q') && muted('gw\nG mom=q') === muted('gw\nG ""\nG mom=q'),
+    'a label taken away and given again goes back where the template put it, and an arrow given after it is taken away keeps the other side');
+  // a label given again fills only what the line does not have: a pos= given before stays
+  const pOf = (src, name) => term(src).edges.find((x) => x.name === name).opts;
+  ok(pOf('gt\nouter pos=0.3\nouter "x"', 'outer').pos === 0.3 && pOf('gw gamma="\\Gamma"\nin-leg pos=0.2\nin-leg "k"', 'in-leg').pos === 0.2 && pOf('gw gamma="\\Gamma"\nin-leg "k"', 'in-leg').pos > 0.3
+    && pOf('fock\nG "" side=left', 'G').side === 'left' && !pOf('fock\nG side=left\nG ""', 'G').side && muted('fock\nG side=left\nG ""\nG mom=q') === muted('fock\nG mom=q')
+    && /this line has none/.test(e('fock\nG "" above')),
+    "a label given again keeps a pos= given before; taking a label away keeps a side= given with it, and otherwise goes back to the template's side");
+  // the mirror images: every line of each mirrored template, a label and a momentum arrow given later by its name in any
+  // order, drawn as the mirror image of the template the other way round (x turned over; triangle-loop fusion also
+  // turns its legs round in time, so its loop lines only)
+  {
+    const pts = (svg) => [...svg.matchAll(/<path d="(M[^"]+)" style="stroke:var\(--feyn-muted/g)].flatMap((m) => [...m[1].matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((q) => [+q[1], +q[2]]));
+    const labY = (svg) => [...svg.matchAll(/<text class="feyn-lab" x="-?[\d.]+" y="(-?[\d.]+)"[^>]*>(?:<tspan[^>]*>)?x</g)].map((m) => +m[1]);
+    const bad = [];
+    for (const [R, L] of [['gw vertical gamma="\\Gamma"', 'gw vertical gamma="\\Gamma" dir=left'], ['gw gamma="\\Gamma"', 'gw gamma="\\Gamma" dir=left'], ['gt dir=left', 'gt'], ['gt form=ladder dir=left', 'gt form=ladder'], ['triangle-loop', 'triangle-loop fusion']]) {
+      const names = term(R).edges.map((x) => x.name).filter((x) => !R.startsWith('triangle') || /^loop/.test(x));
+      for (const X of names) for (const f of [`${X} mom=q`, `${X} ""\n${X} mom=q`, `${X} mom=q\n${X} "x"`, `${X} "x"\n${X} mom=q`, `${X} mom=q\n${X} ""`, `${X} "x" mom=q`, `${X} "x"`, `${X} ""\n${X} "x"`]) {
+        const r = render(`${R}\n${f}`, { id: 'x', unit: 40 }), l = render(`${L}\n${f}`, { id: 'x', unit: 40 });
+        const pr = pts(r.svg).map(([x, y]) => [-x, y]), pl = pts(l.svg), yr = labY(r.svg), yl = labY(l.svg);
+        if (r.errors.length || l.errors.length || pr.length !== pl.length || !pr.every(([x, y]) => pl.some(([u, v]) => Math.abs(x - u) < 0.6 && Math.abs(y - v) < 0.6))
+          || yr.length !== yl.length || yr.some((y, i) => Math.abs(y - yl[i]) > 0.6)) bad.push(`${L} + ${JSON.stringify(f)}`);
+      }
+    }
+    ok(!bad.length, `a label or a momentum arrow given later by name is drawn as the mirror image in a mirrored template (${bad.slice(0, 4).join('; ')})`);
+  }
+  // By hand writes a side only where it places something: a label, or a momentum arrow on the other side
+  const { expand: ex } = await import('../src/index.js');
+  ok(/^A -- B screened name=W5$/m.test(ex('gt')) && /^C -- D screened name=W1$/m.test(ex('gt')) && /^A -- B screened mom=q name=W5$/m.test(ex('gt\nW5 mom=q'))
+    && /^o1 -- i1 screened side=right mom=q name=W2$/m.test(ex('gt\nW2 mom=q'))
+    && /^\(-0\.3216, 0\) -> out fermion dressed side=left/m.test(ex('gw gamma="\\Gamma" dir=left')) && !/side=/.test(ex('gw vertical gamma="\\Gamma" dir=left W=""').split('\n').find((x) => /name=W\b/.test(x))),
+    'By hand writes a side where it places a label or a momentum arrow, and not on a line with neither');
+  // what the review of the mirror images found, each pair drawn as mirror images: U the template built as it is, M its
+  // mirror image, the chiral words (side=, a signed bend=) turned over between the two
+  {
+    const pts = (svg, re) => [...svg.matchAll(re)].flatMap((m) => [...m[1].matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((q) => [+q[1], +q[2]]));
+    const muted2 = (svg) => pts(svg, /<path d="(M[^"]+)" style="stroke:var\(--feyn-muted/g);
+    const labs = (svg) => [...svg.matchAll(/<text class="feyn-lab" x="(-?[\d.]+)" y="(-?[\d.]+)"/g)].map((m) => [+m[1], +m[2]]);
+    const same = (A, B) => A.length === B.length && A.every(([x, y]) => B.some(([u, v]) => Math.abs(-x - u) < 0.6 && Math.abs(y - v) < 0.6));
+    const mirrors = (u, m) => { const a = render(u, { id: 'x' }), b = render(m, { id: 'x' }); return !a.errors.length && !b.errors.length && same(muted2(a.svg), muted2(b.svg)) && same(labs(a.svg), labs(b.svg)); };
+    const G = 'gw gamma="\\Gamma"', GV = 'gw vertical gamma="\\Gamma"';
+    const pairs = [
+      // a side the author gives before a label stays (the mirror records no side beside a leg's below)
+      [`${G}\nin-leg side=left\nin-leg "x"`, `${G} dir=left\nin-leg side=right\nin-leg "x"`], ['gt pp dir=left\nG side=left\nG "x"', 'gt pp\nG side=right\nG "x"'],
+      // a line curved by name takes its label and arrow outside the arc, as a line written by hand does
+      [`${G}\nin-leg mom=q\nin-leg bend=-0.3`, `${G} dir=left\nin-leg mom=q\nin-leg bend=0.3`], ['gt ladder dir=left\nW1 mom=q\nW1 bend=-0.3', 'gt ladder\nW1 mom=q\nW1 bend=0.3'],
+      ['triangle-loop\nloop1 bend=-0.3', 'triangle-loop fusion\nloop1 bend=0.3'], [`${GV}\nW bend=-0.3`, `${GV} dir=left\nW bend=0.3`],
+      // a label given again to a line curved by name stays beside the arc, which it does not move
+      [`${G}\nin-leg bend=0.3\nin-leg "x"`, `${G} dir=left\nin-leg bend=-0.3\nin-leg "x"`], ['gt arch n=0 dir=left spin=false\nG bend=0.3\nG "x"', 'gt arch n=0 spin=false\nG bend=-0.3\nG "x"'],
+      // an arc straightened by name takes the side a straight line of its template takes
+      ['gt dir=left\nouter bend=0', 'gt\nouter bend=0'], ['gt dir=left\ninner bend=0', 'gt\ninner bend=0'], ['gt arch pp n=0 dir=left\nG side=in\nG bend=0', 'gt arch pp n=0\nG side=in\nG bend=0'],
+      // a long label moves clear of another or of a vertex in the mirror image too
+      ['gt box pp n=1 dir=left\ntop "abcdefghijklmnop"', 'gt box pp n=1\ntop "abcdefghijklmnop"'], ['gt ladder pp n=4 dir=left\nW1 "abcdefghijklmnop"\nW2 "abcdefghijklmnop"', 'gt ladder pp n=4\nW1 "abcdefghijklmnop"\nW2 "abcdefghijklmnop"'],
+      ['gt spin=false dir=left\nW4 "k+q+p+q\'"', 'gt spin=false\nW4 "k+q+p+q\'"'],
+    ];
+    const badM = pairs.filter(([u, m]) => !mirrors(u, m));
+    ok(!badM.length, `the review's mirror pairs draw as mirror images (${badM.map((p) => JSON.stringify(p[1])).join('; ')})`);
+    // a momentum arrow on a line without a label goes opposite where a label given later goes: above a leg, whose label
+    // goes below, labelled or not, before or after the label is taken away, in either order
+    const arrowYs = (src) => muted2(render(src, { id: 'x' }).svg).map(([, y]) => y);
+    const above = (src) => { const ys = arrowYs(src); return ys.length > 0 && ys.every((y) => y < 0); };
+    ok(['fock\nin-leg mom=q', 'fock legLabel=k\nin-leg mom=q', 'fock legLabel=k\nin-leg ""\nin-leg mom=q', 'fock legLabel=k\nin-leg mom=q\nin-leg ""', 'fan-migdal\nin-leg mom=q', 'gw\nout-leg mom=q', 'gt dir=left\nout-leg ""\nout-leg mom=q', 'gt\nout-leg ""\nout-leg mom=q'].every(above)
+      && muted('fock legLabel=k\nin-leg ""\nin-leg mom=q') === muted('fock legLabel=k\nin-leg mom=q\nin-leg ""') && muted('s-channel\nin1-leg ""\nin1-leg mom=p') === muted('s-channel\nin1-leg mom=p\nin1-leg ""'),
+      'a momentum arrow on a line without a label goes opposite where its label goes, and "" and mom= give the same picture in either order');
+    // "" sends an arc, a loop or a line with an arrow back to its template's side too
+    const labAt = (src, txt) => labelAt(src, txt);
+    ok([['fock\nv side=in\nv ""\nv "y"', 'fock v="y"'], ['hartree\nG side=in\nG ""\nG "y"', 'hartree G="y"'], ['fan-migdal vertical mom=q\nF side=right\nF ""\nF "y"', 'fan-migdal vertical mom=q F="y"']]
+      .every(([a, b]) => { const p = labAt(a, 'y'), q = labAt(b, 'y'); return p && q && p.x === q.x && p.y === q.y; }) && muted('fock\nv side=in\nv ""\nv mom=q') === muted('fock\nv mom=q'),
+      '"" sends an arc, a loop or a line with a momentum arrow back to the side its template gave it');
+    // a label given to an arc straightened by name goes beside the straight line, and an error points at the statement that causes it
+    ok(!e('fock v="" mom=q momside=out\nv bend=0\nv "y"') && !e('gt\nouter bend=0\nouter "y"') && !e('gt\nouter bend=0\nouter ""\nouter "y"')
+      && !e('fan-migdal\nin at (0, 2)\nin-leg "k"') && render('fan-migdal\nin at (0, 2)\nin-leg "k"', { id: 'x' }).svg === render('fan-migdal\nin at (0, 2)\nin-leg "k" side=left', { id: 'x' }).svg,
+      'a label given to an arc straightened with bend=0 goes beside the straight line, and one given to a leg made steep beside it, on its left');
+    // an arrow given by name to a rung that passes over a line sits where its label would, clear of that line
+    ok(pOf('trion\nW3 mom=q', 'W3').pos === 0.25 && pOf('trion\nW3 "y"\nW3 mom=q', 'W3').pos === 0.25 && pOf('gw gamma="\\Gamma"\nin-leg mom=q', 'in-leg').pos > 0.3,
+      'a momentum arrow given to a line without a label sits where a label given later would go along it');
+  }
+  // By hand: as the template draws, at any unit; and without words that place nothing
+  {
+    const differ = (A, B) => {
+      A = A.replace(/aria-label="[^"]*"/g, ''); B = B.replace(/aria-label="[^"]*"/g, '');
+      const re = /-?\d+(?:\.\d+)?/g, ta = A.split(re), tb = B.split(re), na = A.match(re) || [], nb = B.match(re) || [];
+      if (ta.length !== tb.length || ta.some((x, i) => x !== tb[i])) return 'markup';
+      for (let i = 0; i < na.length; i++) if (Math.abs(+na[i] - +nb[i]) > Math.max(0.15, 2e-3 * Math.abs(+na[i]))) return `${na[i]} vs ${nb[i]}`;
+      return null;
+    };
+    const dif = (src, unit) => { const a = render(src, { id: 'x', unit }), b = render(ex(src, { unit }), { id: 'x', unit }); return a.errors.length || b.errors.length ? 'errors' : differ(a.svg, b.svg); };
+    const cases = [['gt n=4\nW5 bulge=0.4 above', 40], ['gt n=7\nW2 bulge=0.4 below', 24], ['vertex-correction crossed n=3 line=phonon', 56], ['vertex-correction crossed n=3 rung=screened', 56],
+      ['exciton\ntop2 arc below', 24], ['rpa n=1 ladder=2\nbottom1 arc below', 24], ['bubble ladder=1\nbottom2 arrow=end', 20], ['exciton charge\nbottom2 arrow=start', 20],
+      ['hartree\nG size=0.00004', 40], ['gw gamma="\\Gamma" dir=left\nW bend=-0.00002', 40], ['gt box pp n=1\ntop "abcdefghijklmnop"', 40], ['gt ladder pp n=4\nW1 "abcdefghijklmnop"\nW2 "abcdefghijklmnop"', 40]];
+    const badH = cases.filter(([src, u]) => dif(src, u));
+    ok(!badH.length, `By hand draws what the template draws (${badH.map(([s2, u]) => `${JSON.stringify(s2)} at ${u}: ${dif(s2, u)}`).join('; ')})`);
+    const line = (src, name) => ex(src).split('\n').find((x) => new RegExp(`name=${name}\\b`).test(x));
+    ok(!/ side=/.test(line('gt\nW1 mom=q momside=left', 'W1')) && !/dist=/.test(line('gt\nin-leg ""', 'in-leg')) && !/pos=/.test(line('t-channel in1=""', 'in1-leg'))
+      && !/arrowpos=/.test(line('gt\nouter photon', 'outer')) && !/ color=| w=| h=/.test(ex('box pp').split('\n')[0]) && !/dir=up/.test(line('debye-waller', 'F'))
+      && !/pos=/.test(ex('debye-waller vertexLabel=""').split('\n')[0]) && /mompos=|pos=/.test(line('trion\nW3 mom=q', 'W3')),
+      'By hand leaves out what places nothing: a side beside momside=, dist= and pos= without a label, arrowpos= without an arrow, a shape\'s own size and colour, a loop\'s dir=up');
+  }
+  const inLeg = (src) => term(src).edges.find((x) => x.name === 'in-leg').from.at[0];
+  ok(inLeg('gw vertical gamma="\\Gamma" vertex=disk') === inLeg('gw vertical gamma="\\Gamma"') && inLeg('gw vertical gamma="\\Gamma" vertex=current') === inLeg('gw vertical gamma="\\Gamma"'),
+    'gw vertical gamma=: the in-leg, which runs into Γ, does not depend on vertex=');
+  ok(term('fock inner=chi').title.includes('response function') && term('fan-migdal inner=bubble').title.includes('bubble'), 'the title names the inner diagram, lying down too');
+  // standing up, Σ = GWΓ: the triangle at the foot, where the electron enters, W straight up from its tip
+  const gs = term('gw vertical gamma="\\Gamma"'), gsW = gs.edges.find((x) => x.name === 'W'), gsL = term('gw vertical gamma="\\Gamma" dir=left');
+  ok(!e('gw vertical gamma="\\Gamma"') && gs.vertex('in').shape === 'triangle' && gs.vertex('out').y > 2 && gsW.style === 'screened' && gsW.from.at?.[0] === 0 && !gsW.opts.bend
+    && gsL.edges.find((x) => x.name === 'in-leg').from.at[0] > 0, 'gw vertical gamma=: Γ at the foot, W straight up from its tip; dir=left mirrors it');
+  ok(/no room for W above the triangle: give it 1\.5 at least/.test(e('gw vertical gamma="\\Gamma" height=1.2')) && !e('gw vertical gamma="\\Gamma" height=1.5'), 'gw vertical gamma=: the minimum height the error asks for is accepted');
   // dressed: the line drawn and its label agree
   const phon = (src) => term(src).edges.filter((x) => x.style === 'phonon');
   ok(phon('fan-migdal vertical dressed').every((x) => x.opts.dressed && x.opts.label === 'F'), 'fan-migdal vertical dressed: the dressed phonon F');
-  ok(phon('fan-migdal vertical dressed inner=chi').every((x) => !x.opts.dressed && x.opts.label === 'F^0'), 'around an inner diagram the phonon pieces stay F^0 (F holds every Π)');
+  ok(phon('fan-migdal vertical dressed inner=chi').every((x) => !x.opts.dressed && x.opts.label === 'F^0') && phon('fan-migdal dressed inner=chi').every((x) => !x.opts.dressed && x.opts.label === 'F^0'),
+    'around an inner diagram the phonon pieces stay F^0 (F holds every Π), standing or lying');
   const el = (src) => term(src).edges.find((x) => x.style === 'fermion' && x.opts.label && !x.opts.below);
   ok(['fock vertical dressed', 'fock dressed', 'hartree dressed'].every((s2) => el(s2).opts.dressed && el(s2).opts.label === 'G'), 'fock and hartree dressed: a double line labelled G');
   ok(el('fock vertical').opts.label === 'G^0' && el('fock G=H dressed').opts.label === 'H', "G^0 stays for a bare line, and a G the author gives is kept");
-  ok(term('fock vertex=current').nodes.get('a').shape === 'current' && term('fock line=hole').edges.some((x) => x.style === 'hole'), 'fock lying down takes vertex= and line=');
-  ok(term('fan-migdal vertical inner=bubble vertex=eph').nodes.get('c').shape === 'eph' && term('fock vertical inner=chi vertex=disk').nodes.get('c').shape === 'dot', 'c and d take the coupling of a and b when it is a dot kind');
+  ok(term('fock vertex=current').vertex('a').shape === 'current' && term('fock line=hole').edges.some((x) => x.style === 'hole'), 'fock lying down takes vertex= and line=');
+  ok(term('fan-migdal vertical inner=bubble vertex=eph').vertex('c').shape === 'eph' && term('fock vertical inner=chi vertex=disk').vertex('c').shape === 'dot', 'c and d take the coupling of a and b when it is a dot kind');
   const rungs = term('fock vertical inner=bubble ladder=2');
-  ok(rungs.nodes.get('l2').y - rungs.nodes.get('l1').y > 0.9, 'the rungs inside a standing bubble are spaced as lying down');
+  ok(rungs.vertex('l2').y - rungs.vertex('l1').y > 0.9, 'the rungs inside a standing bubble are spaced as lying down');
   ok(!e('fock vertical inner=bubble ladder=2 height=3.65') && /room/.test(e('fock vertical inner=bubble ladder=2 height=3.6')), 'the minimum height the error asks for is accepted');
   ok(/height= needs vertical/.test(e('fock height=3')) && /height= needs vertical/.test(e('gw height=3')) && /ladder= needs inner=bubble/.test(e('fock vertical ladder=2'))
     && /rungLabel= needs inner=bubble/.test(e('fock vertical inner=chi rungLabel=W')) && /chi=, vtop= need inner=/.test(e('fock vertical chi=x vtop=y')) && /above 0/.test(e('fock vertical height=-1')),
@@ -383,12 +564,12 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
 {
   const { expand } = await import('../src/index.js');
   const s = expand('s-channel');
-  ok(/^\(-1\.1, 0\.85\) -> a fermion above "e\^-"$/m.test(s) && /^a -> \(-1\.1, -0\.85\) fermion below "e\^\+"$/m.test(s) && /^\(3\.1, -0\.85\) -> b fermion below "\\mu\^\+"$/m.test(s), 's-channel: the electron comes in towards its vertex, the positron points back out, the outgoing antimuon points in');
-  ok(/^a -- b photon "\\gamma"$/m.test(s) && /^a -- b scalar "H"$/m.test(expand('s-channel prop=scalar label=H')), 'the propagator carries no arrow unless it is a fermion');
+  ok(/^\(-1\.1, 0\.85\) -> in fermion above name=in1-leg "e\^-"$/m.test(s) && /^in -> \(-1\.1, -0\.85\) fermion below name=in2-leg "e\^\+"$/m.test(s) && /^\(3\.1, -0\.85\) -> out fermion below name=out2-leg "\\mu\^\+"$/m.test(s), 's-channel: the electron comes in towards its vertex, the positron points back out, the outgoing antimuon points in');
+  ok(/^in -- out photon name=prop "\\gamma"$/m.test(s) && /^in -- out scalar name=prop "H"$/m.test(expand('s-channel prop=scalar label=H')), 'the propagator carries no arrow unless it is a fermion');
   ok(/^b -> \(-1\.1, -1\.3\)/m.test(expand('t-channel anti')) && /^\(-1\.1, -1\.3\) -> b/m.test(expand('t-channel')), 'anti turns the lower line of the t channel round');
   ok(['u-channel', 'compton crossed', 'annihilation crossed'].every((x) => / over /.test(expand(x))) && !/ over /.test(expand('t-channel')), 'crossed lines pass over each other');
-  ok(/^a -> b fermion$/m.test(expand('annihilation')) && /^b -> \(-1\.1, -1\.3\) fermion/m.test(expand('annihilation')), 'annihilation: the electron runs down the exchanged line and leaves as the positron, back in time');
-  ok(/^b at \(-1\.3, 0\.78\)$/m.test(expand('triangle-loop fusion')) && /^a -- \(1\.2, 0\) scalar above "H"$/m.test(expand('triangle-loop fusion')), 'fusion mirrors the triangle: the pair comes in on the left, the Higgs leaves on the right');
+  ok(/^a -> b fermion name=prop$/m.test(expand('annihilation')) && /^b -> \(-1\.1, -1\.3\) fermion/m.test(expand('annihilation')), 'annihilation: the electron runs down the exchanged line and leaves as the positron, back in time');
+  ok(/^in1 at \(-1\.3, 0\.78\)$/m.test(expand('triangle-loop fusion')) && /^out -- \(1\.2, 0\) scalar above name=out-leg "H"$/m.test(expand('triangle-loop fusion')), 'fusion mirrors the triangle: the pair comes in on the left, the Higgs leaves on the right');
   ok(!render('s-channel in1="" in2=""').errors.length && !render('u-channel out1="" out2=""').errors.length && !render('compton label=""').errors.length, 'a leg without a label is given no above, below or side');
 }
 
@@ -409,7 +590,7 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(['fock', 'gw', 'fan-migdal vertical', 'gw gamma="\\Gamma"'].every((s) => term(s).edges.every((x) => !x.opts.mom)), 'no mom=, no momentum arrow');
   // inside (opposite the label) by default; momside=out swaps arrow and label
   const opt = (src) => term(src).edges.find((x) => x.style !== 'fermion' && x.opts.mom).opts;
-  ok(opt('fock mom=q').momside == null && opt('fock mom=q').side == null && opt('fock mom=q momside=in').momside == null, 'the arrow sits inside by default, and momside=in says so');
+  ok(opt('fock mom=q').momside == null && opt('fock mom=q').side == null && opt('fock mom=q momside=in').momside === 'right', 'the arrow sits inside by default, and momside=in keeps it there');
   ok(opt('fock mom=q momside=out').momside === 'left' && opt('fock mom=q momside=out').side === 'in', 'momside=out on an arc: the arrow outside, the label inside');
   const so = opt('fock vertical mom=q momside=out');
   ok(so.momside === 'left' && so.side == null && so.pos === 0.3 && so.mompos === 0.7 && opt('gw vertical mom=q momside=out W=""').mompos == null,
@@ -417,13 +598,13 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(term('fock vertical inner=chi mom=q momside=out').edges.filter((x) => x.style === 'coulomb').map((x) => `${x.opts.pos}/${x.opts.mompos}`).join(' ') === '0.25/0.7 0.75/0.3',
     'around an inner diagram, each label near a or b and each arrow near the inner diagram');
   // standing up, the interaction is longer with mom=, so that the arrow clears the electron, and the label with momside=out
-  const tall = (src) => { const t = term(src); return +(t.nodes.get('b').y - t.nodes.get('a').y).toFixed(3); };
+  const tall = (src) => { const t = term(src); return +(t.vertex('b').y - t.vertex('a').y).toFixed(3); };
   ok(tall('fock vertical') === 2.2 && tall('fock vertical mom=q') === 2.8 && tall('fock vertical inner=chi') === 3.2 && tall('fock vertical inner=chi mom=q') === 4.3
     && tall('fock vertical inner=chi mom=q momside=out') === 4.6 && tall('fock vertical inner=chi mom=q height=4.5') === 4.5 && tall('fock mom=q') === 0, 'mom= lengthens a standing interaction, unless height= says otherwise');
   ok(/momentum arrow beside it: give it 4.1 at least/.test(e('fock vertical inner=chi mom=q height=3.9')) && !e('fock vertical inner=chi mom=q height=4.1')
     && /give it 2.6 at least/.test(e('gw vertical mom=q height=2.5')) && !e('gw vertical height=2') && !e('fock vertical inner=chi height=2.2'), 'a height too short for the momentum arrow is an error, and only with mom=');
   // that room is for an arrow and a label of fixed size in px: below 40 px per unit it takes more units
-  const tallAt = (src, unit) => { const t = parse(src, { unit }).items[0].term; return +(t.nodes.get('b').y - t.nodes.get('a').y).toFixed(3); };
+  const tallAt = (src, unit) => { const t = parse(src, { unit }).items[0].term; return +(t.vertex('b').y - t.vertex('a').y).toFixed(3); };
   ok(tall('unit 30\nfock vertical mom=q') === 3.73 && tallAt('fock vertical mom=q', 30) === 3.73 && tallAt('fock vertical mom=q', 48) === 2.8 && tallAt('fock vertical', 30) === 2.2,
     'the momentum room grows by 40/unit below 40 px, from the block or the site, and only with mom=');
   ok(/give it 3.47 at least/.test(e('unit 30\ngw vertical mom=q height=3.4')) && !e('unit 30\ngw vertical mom=q height=3.47'), 'and so does the shortest height it accepts');
@@ -464,7 +645,7 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   const h30 = hint('unit 30\nfock vertical inner=bubble ladder=1 mom=q height=5'), h20 = hint('unit 20\nfock vertical inner=bubble ladder=1 height=1');
   ok(h30 > 5 && !e(`unit 30\nfock vertical inner=bubble ladder=1 mom=q height=${h30}`) && h20 > 1 && !e(`unit 20\nfock vertical inner=bubble ladder=1 height=${h20}`), 'the height the error suggests is accepted, with mom= and without');
   // lying down, the default width grows below 40 px per unit too, with mom= only
-  const wAt = (src, unit) => parse(src, { unit }).items[0].term.nodes.get('b').x;
+  const wAt = (src, unit) => parse(src, { unit }).items[0].term.vertex('b').x;
   ok(wAt('fock mom=q', 30) === 3.73 && wAt('fock', 30) === 2.8 && wAt('fan-migdal mom=q width=3', 30) === 3 && wAt('fock mom=q width=2.8', 30) === 2.8 && wAt('gw mom=q', 40) === 2.8, 'lying down, the default width keeps its size in px with mom=, and a width= given is kept');
   // drawn: the head of the grey arrow, where it is and which way it points (0 = right, 90 = down the page)
   const head = (src) => { const m = render(src).svg.match(/translate\((-?[\d.]+) (-?[\d.]+)\) rotate\((-?[\d.]+)\) scale\(0\.8\)/); return m ? { x: +m[1], y: +m[2], ang: +m[3] } : null; };
@@ -477,7 +658,7 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(/momdir=sideways: .*momdir=back turns it round/.test(e('fock mom=q momdir=sideways')) && /momside=up: .*\bin\b.*\bout\b/.test(e('fock mom=q momside=up')), 'momdir= and momside= are checked');
   ok(/momdir= needs mom=/.test(e('fock momdir=back')) && /momside= needs mom=/.test(e('gw momside=out')) && /momtop= needs mom=/.test(e('fock vertical inner=chi momtop=x'))
     && /momdir=, momside= need mom=/.test(e('fan-migdal momdir=back momside=out')), 'momdir, momside and momtop need mom=');
-  ok(/momtop= needs vertical/.test(e('fock momtop=x')) && /momtop= needs inner=/.test(e('fock vertical momtop=x')) && /unknown option "momtop"/.test(e('gw momtop=x')), 'momtop= needs a standing interaction in two pieces');
+  ok(/momtop= needs inner=/.test(e('fock momtop=x')) && /momtop= needs inner=/.test(e('fock vertical momtop=x')) && /unknown option "momtop"/.test(e('gw momtop=x')), 'momtop= needs an interaction in two pieces');
   ok(/momdir=forward: .*momdir=back turns it round/.test(e('(0,0) -- (2,0) phonon mom=q momdir=forward')) && !e('(0,0) -- (2,0) phonon mom=q momdir=back'), "a line's momdir= is back, or left out");
 }
 
@@ -503,7 +684,7 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
 // ---- friendlier parser messages, expand's values and title ----
 {
   const e = (src) => render(src).errors.map((x) => x.message).join(' | ');
-  ok(/no vertex "c" here; did you mean a\?/.test(e('fock\nc "x" pos=below')) && /an anchor of a vertex/.test(e('fock\na.nw "x"')), 'a label for a name that is not a vertex says so');
+  ok(/no vertex or line "c" here; did you mean .*the lines: in-leg, out-leg, G, v\)$/.test(e('fock\nc "x" pos=below')) && /no vertex "c" here; did you mean a\?/.test(e('a at 0,0\nc "x"')) && /an anchor of a vertex/.test(e('fock\na.nw "x"')), 'a label for a name that is not a vertex says so');
   ok(/did you mean pos=below/.test(e('a at 0,0 "x" pos=bellow')) && !e('a at 0,0 "x" pos=30') && !e('a at 0,0 "x" pos=center') && /did you mean pos=below/.test(e('fock\na pos=bellow')), 'pos= is checked, in both statements');
   ok(/one label/.test(e('a at 0,0 "x" "y"')) && /one label/.test(e('fock\na "x" label=y')), 'a vertex takes one label');
   ok(/style "I": marker=x/.test(e('style I = impurity marker=x\na at 0,0; b at 1,0\na -- b I')), 'style values are checked like a line\'s');
@@ -512,7 +693,7 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(expand('(0,0) -- (2,0) phonon mom="0"').includes('mom="0"') && expand('(0,0) -- (2,0) phonon mom="true"').includes('mom="true"'), 'text that reads like a number or a boolean stays quoted');
   ok(/^title "My GW"$/m.test(expand('title "My GW"\ngw')) && !/^title/m.test(expand('gw')), "the author's title is kept, a template's is not");
   const site = expand('gw\nb -- (3,1) D', { styles: { D: 'photon' } });
-  ok(site.includes('b -- (3, 1) D') && !site.includes('style D'), "the site's styles are known to expand and left to the site");
+  ok(site.includes('out -- (3, 1) D') && !site.includes('style D'), "the site's styles are known to expand and left to the site");
   ok(expand('style D = photon dressed\ngw\nb -- (3,1) D').startsWith('style D = photon dressed'), "the block's own styles are written out");
 }
 
@@ -534,21 +715,21 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(list.name === 'CodeBlockTabsList' && list.children.map((t) => t.name + ':' + t.attributes[0].value + ':' + t.children[0].value).join() === 'CodeBlockTabsTrigger:Template:Template,CodeBlockTabsTrigger:By hand:By hand',
     'the tab list has a Template and a By hand trigger');
   ok(tpl.name === 'CodeBlockTab' && tpl.attributes[0].value === 'Template' && tpl.children[0].value === '```feynman\nfock\n```'
-    && hand.attributes[0].value === 'By hand' && hand.children[0].type === 'code' && hand.children[0].value.includes('a at (0, 0)'), 'the tabs hold the block as written and the block by hand');
+    && hand.attributes[0].value === 'By hand' && hand.children[0].type === 'code' && hand.children[0].value.includes('in at (0, 0)'), 'the tabs hold the block as written and the block by hand');
   const h = run('source', 'a at 0,0; b at 1,0\na -> b fermion');
   ok(h.length === 2 && h[1].type === 'code' && !h[1].meta && h[1].value.includes('a -> b'), 'a block written by hand: one source block, no tabs');
   ok(run('caption="the source term"', 'fock').length === 1 && run(null, 'fock', { source: true }).length === 2, 'source inside a quoted value does not count; the option turns it on for every block');
   const u30 = run('source unit=30', 'fock vertical mom=q');
-  ok(/^b at \(0, 3\.73\)$/m.test(u30[1].children[2].children[0].value) && u30[0].attributes.some((a) => a.name === 'unit' && a.value === '30'), "the fence's unit= reaches the component and the By hand tab");
-  ok(/^b at \(0, 3\.73\)$/m.test(run('source', 'fock vertical mom=q', { unit: 30 })[1].children[2].children[0].value), "the site's unit (the remark option) reaches the By hand tab when the fence has none");
+  ok(/^out at \(0, 3\.73\)$/m.test(u30[1].children[2].children[0].value) && u30[0].attributes.some((a) => a.name === 'unit' && a.value === '30'), "the fence's unit= reaches the component and the By hand tab");
+  ok(/^out at \(0, 3\.73\)$/m.test(run('source', 'fock vertical mom=q', { unit: 30 })[1].children[2].children[0].value), "the site's unit (the remark option) reaches the By hand tab when the fence has none");
   const unitAttr = (meta, opts) => run(meta, 'fock vertical mom=q', opts)[0].attributes.filter((x) => x.name === 'unit').map((x) => x.value).join();
-  ok(unitAttr('unit=30 unit=abc') === '30' && unitAttr('unit=abc') === '' && unitAttr('unit=36 unit=30') === '30' && /^b at \(0, 3\.73\)$/m.test(run('source unit=abc', 'fock vertical mom=q', { unit: 30 })[1].children[2].children[0].value),
+  ok(unitAttr('unit=30 unit=abc') === '30' && unitAttr('unit=abc') === '' && unitAttr('unit=36 unit=30') === '30' && /^out at \(0, 3\.73\)$/m.test(run('source unit=abc', 'fock vertical mom=q', { unit: 30 })[1].children[2].children[0].value),
     "the component gets the fence's last unit= that is a positive number, or none, so that it draws at the unit checked");
   const said = (meta, value) => { const m = []; remarkFeynman({ quiet: true })({ type: 'root', children: [{ type: 'code', lang: 'feynman', meta, value }] }, { message(x) { m.push(x); }, fail() {} }); return m; };
   ok(['unit=-30', 'unit=Infinity', 'unit=abc'].every((meta) => !said(meta, 'a at 0,0; b at 2,0\na -- b photon bulge=0.8 above "D"').length) && said('unit=30', 'gw vertical mom=q height=3').length === 1,
     "a fence's unit is used as the component uses it: a positive number, else none");
   const site = run('source', 'gw\nb -- (3,1) D', { styles: { D: 'photon' } });
-  ok(site[1].name === 'CodeBlockTabs' && /b -- \(3, 1\) D/.test(site[1].children[2].children[0].value) && !/style D/.test(site[1].children[2].children[0].value),
+  ok(site[1].name === 'CodeBlockTabs' && /out -- \(3, 1\) D/.test(site[1].children[2].children[0].value) && !/style D/.test(site[1].children[2].children[0].value),
     "the site's styles are known to By hand, and left to the site");
   const msgs = [], tree2 = { type: 'root', children: [{ type: 'code', lang: 'feynman', meta: 'source', value: 'fock\na -- (3,0) wobbly' }] };
   remarkFeynman({ quiet: true })(tree2, { message(m) { msgs.push(m); }, fail() {} });
@@ -587,15 +768,15 @@ writeFileSync(new URL('index.html', out), `<!doctype html><meta charset="utf-8">
   ok(/give the line one with mom=/.test(e('(0,0) -- (2,0) phonon momside=left')) && /leg: momside=/.test(e('a at 0,0\nleg a left phonon mompos=0.3')), 'momentum options need mom= on a line too');
   ok(/unknown option "rungs"; did you mean rung\?/.test(e('ladder rungs=3')) && /n expects a number, as in n=/.test(e('ladder n')), 'a template suggests the option meant, and a number option wants a number');
   ok(/unknown template "fok"; did you mean fock\?/.test(e('fok vertical')) && /unknown template "fok"; did you mean fock\?/.test(e('fok mom=q')) && /did you mean ladder\?/.test(e('ladderr')), 'a misspelt template is named, with options or alone');
-  ok(parse('\n\nfock').items[0].term.nodes.get('a').line === 3, "a template's vertices carry the line of its statement");
+  ok(parse('\n\nfock').items[0].term.vertex('a').line === 3, "a template's vertices carry the line of its statement");
   const eq = render('a at 0,0\n\ndyson style=D').errors;
-  ok(eq.filter((x) => /unknown line style/.test(x.message)).length === 1 && eq.every((x) => x.line === 3), "an equation template's errors carry its line, each message once");
+  ok(eq.filter((x) => /is not a line style/.test(x.message)).length === 1 && eq.every((x) => x.line === 3), "an equation template's errors carry its line, each message once");
   ok(/write a -- a … loop/.test(e('a at 0,0\nleg a left loop')), 'a loop on a leg names the vertex, not a point the leg invented');
   ok(render('fock\n- hartree').html.includes('−') && !/>-</.test(render('fock\n- hartree').html), 'a - operator is set as a minus');
   ok(parseLabel('\\Uparrow')[0].t === '⇑', '\\Uparrow is ⇑');
   let order = ''; try { expand('a at 0,0\na -> c fermion\nb -- d photon\nwiggle'); } catch (x) { order = x.message; }
   ok(order.indexOf('line 2') < order.indexOf('line 3'), 'expand() lists its errors in the order of the lines');
-  ok(parse('bubble width=2.4').items[0].term.nodes.get('b0').x - parse('bubble width=2.4').items[0].term.nodes.get('a0').x === 2.4, 'bubble width= sets its width');
+  ok(parse('bubble width=2.4').items[0].term.vertex('b0').x - parse('bubble width=2.4').items[0].term.vertex('a0').x === 2.4, 'bubble width= sets its width');
 }
 // ---- remark: line numbers and strict ----
 {
@@ -823,6 +1004,304 @@ export default defineConfig({
   ok(npm12.includes('--allow-git=root') && !npm11.includes('--allow-git=root') && installCommand('yarn', '4.19.0', SPEC)[1][1] === `fumadocs-feynman@${SPEC}`, 'init: npm 12 allows the git package; Yarn names it');
   ok(diff('a\nb\nc', 'a\nb\nx\nc').some(([op, l]) => op === '+' && l === 'x'), 'init: the diff shows an added line');
   fs.rmSync(scratch, { recursive: true, force: true });
+}
+
+// ---- every template's outer vertices: in and out (in1, out1, … for several lines); the earlier names still work ----
+{
+  const term = (src) => parse(src).items[0].term;
+  const V = (src, name) => term(src).vertex(name);
+  // the vertices of one parse, so that two names can be compared as one vertex
+  const T = (src) => { const t = term(src); return (name) => t.vertex(name); };
+  const e = (src) => render(src).errors.map((x) => x.message).join(' | ');
+  const left = (src) => V(src, 'in').x < V(src, 'out').x;
+  ok(['fan-migdal', 'fock', 'gw', 'sigma2', 'arcs', 'bubble', 'rpa', 'exciton', 's-channel', 'compton', 'gw gamma="\\Gamma"', 'bubble gamma="\\Gamma"'].every(left), 'in is left of out: time runs from left to right');
+  ok(['fan-migdal dir=left', 'fock dir=left', 'gw dir=left', 'sigma2 dir=left', 'arcs dir=left', 'gw gamma="\\Gamma" dir=left'].every((src) => !left(src)), 'dir=left turns the particle round: in is on the right');
+  ok(V('fock vertical', 'in').y < V('fock vertical', 'out').y && V('fock vertical dir=left', 'in').y > V('fock vertical dir=left', 'out').y, 'standing up, in is at the bottom, or at the top with dir=left');
+  ok(V('gw gamma="\\Gamma"', 'in').shape === 'triangle' && V('bubble gamma="\\Gamma"', 'out').shape === 'triangle', 'with gamma=, the electron enters GW through Γ, and Γ closes the bubble');
+  const l1 = T('ladder n=1');
+  ok(V('ladder', 'in1').y > V('ladder', 'in2').y && V('ladder', 'in1').x < V('ladder', 'out1').x && l1('out1') === l1('in1'), 'ladders: in1 and in2 on the left, numbered from the top; one rung is in and out at once');
+  const vc = T('vertex-correction'), vc2 = T('vertex-correction n=2');
+  ok(vc('in') === vc('v') && vc2('out1') === vc2('A2') && vc('out2') === vc('B'), 'vertex-correction: in where the external line arrives, out1 and out2 past the last rung');
+  const nb = term('nbody lines="e h e" rungs="12 23"');
+  ok(nb.vertex('in1').x === nb.vertex('out1').x && nb.vertex('in2').x < nb.vertex('out2').x && nb.vertex('in3') && nb.vertex('in1').y > nb.vertex('in3').y, 'nbody: in and out per line, numbered from the top; a line with one vertex has it as both');
+  ok(['sigma', 'debye-waller', 'hartree'].every((src) => { const f = T(src); return f('in') && f('in') === f('out'); }), 'one vertex where the particle comes in and goes out: in and out both name it');
+  const gt = T('gt'), gl = T('gt ladder'), gb = T('gt box n=1');
+  ok(gt('in') === gt('D') && gt('out') === gt('A') && gl('in') === gl('b3') && gb('out') === gb('b1') && !V('gt box', 'in'), 'gt keeps the paper names; in and out where the electron’s ends are vertices');
+  ok(['t-channel', 'u-channel', 'annihilation'].every((src) => { const f = T(src); return f('in1') === f('a') && f('out1') === f('a') && f('in2') === f('b') && f('out2') === f('b'); }), 'exchange diagrams: a is in1 and out1, b is in2 and out2');
+  const tl = T('triangle-loop'), tf = T('triangle-loop fusion'), bl = T('box-loop');
+  ok(tl('in') === tl('a') && tf('out') === tf('a') && tf('in1') === tf('b') && bl('in2') === bl('d') && bl('out1') === bl('b'), 'loops: in and out as their particles attach');
+  // the earlier names reach the same vertices, in statements as in lookups
+  const same = (a, b) => render(a, { id: 'x' }).svg === render(b, { id: 'x' }).svg;
+  ok([['fock', 'a', 'in'], ['fock', 'b', 'out'], ['rpa n=2', 'a0', 'in'], ['rpa n=2', 'b1', 'out'], ['ladder', 't1', 'in1'], ['ladder', 'u3', 'out2'], ['sigma2', 'v3', 'out'], ['arcs', 'v1', 'in'], ['crossed', 't4', 'out1']].every(([src, old, now]) => { const f = T(src); return f(old) && f(old) === f(now); }), 'every earlier name resolves to the vertex it named');
+  ok(same('fock\na "x" pos=below', 'fock\nin "x" pos=below') && same('rpa n=2 ext=none\nb1 -- a0 coulomb bulge=1.8 below "v"', 'rpa n=2 ext=none\nout -- in coulomb bulge=1.8 below "v"') && same('vertex-correction\nv current', 'vertex-correction\nin current') && same('gw\nleg b down photon', 'gw\nleg out down photon'), 'a statement by an earlier name draws what it draws by the new one');
+  ok(same('fock\na at (0.4, 0.6) disk', 'fock\nin at (0.4, 0.6) disk') && term('fock\na at (0.4, 0.6) disk').vertex('in').shape === 'disk', 'a at x,y after the template places its in anew, and the lines follow');
+  const { expand } = await import('../src/index.js');
+  ok(/^in at \(0, 0\) "r"$/m.test(expand('fock\na "r"')) && /^out -- in coulomb below bulge=1.8 "v"$/m.test(expand('rpa n=2 ext=none\nb1 -- a0 coulomb bulge=1.8 below "v"')), 'By hand writes a vertex reached by an earlier name under its present name');
+  // a template never takes a name the term has already
+  ok(/gw names a vertex "in", and this term has one already \(line 1\): set gw beside it with \|, in a term of its own$/.test(e('fock\ngw')), 'two templates in one term: an error that says to set them apart');
+  ok(/fock names a vertex "in".*or give your vertex another name/.test(e('in at (0, 0)\nfock')) && /sigma names a vertex "in"/.test(e('hartree\nsigma')) && /hartree names a vertex "in"/.test(e('fock\nhartree')), 'the check covers other names (in and out of hartree and sigma) and your own vertices');
+  ok(!e('a at (5, 5) disk\nfock\na -- in phonon') && !e('fock\n| gw') && !e('box\n| fock'), 'your own vertex may have an earlier name; templates side by side are fine');
+  ok(/in and a name one vertex, a: write a -- a … loop for a loop/.test(e('hartree\nin -- a fermion')), 'a line between two names of one vertex is an error, not a loop');
+  ok(/no vertex or line "outt" here; did you mean out\?/.test(e('fock\noutt "x"')) && /no vertex or line "in" here; did you mean in1 \(a\)\?.*a \(also in1, out1\)/.test(e('t-channel\nin "x"')), 'suggestions and the list of vertices include in and out where they are other names');
+  ok(/no vertex or line "W" here; did you mean G\?.*the lines: in-leg, out-leg, G, F\)$/.test(e('fan-migdal\nW photon')) && /did you mean F13 or F24\?/.test(e('sigma2\nF1 photon')), 'a change of a line the template does not draw names the lines it does');
+  ok(render('grid\nhartree').svg.includes('a (in, out)') && render('grid\nfock').svg.includes('>in<'), 'grid writes in and out next to a vertex that keeps its own name');
+  ok(/box-loop names a vertex "a"/.test(e('fock\nbox-loop')) && !/your vertex/.test(e('fock\na at 1,1\nhartree')) && /"a" lies inside/.test(e('fock\nleg a left 0.01 photon')), 'earlier names of two templates clash; a template vertex placed anew stays the template’s; a leg’s error quotes the name written');
+}
+
+// ---- a label with no side given keeps clear of labels placed before it ----
+{
+  const vee = 'v at (0, 0)\n(-0.8, 1.2) -- v phonon "F^0"\nv -- (0.8, 1.2) phonon "F^0"';
+  const xs = (src) => [...render(src, { id: 'x' }).svg.matchAll(/<text[^>]* x="(-?[\d.]+)"[^>]*>/g)].map((m) => +m[1]);
+  const [x1, x2] = xs(vee);
+  ok(xs(vee).length === 2 && x2 - x1 > 30, 'two labels that would meet between two lines: the second goes to the other side of its line');
+  ok(render(vee.replace('phonon "F^0"\nv', 'phonon "F^0"\nv').replace(/"F\^0"$/, '"F^0" side=left'), { id: 'x' }).svg !== render(vee, { id: 'x' }).svg, 'side= still decides');
+}
+
+// ---- changing a template's lines by name ----
+{
+  const { expand, TEMPLATES } = await import('../src/index.js');
+  const e = (src) => render(src).errors.map((x) => `L${x.line}: ${x.message}`).join(' | ');
+  const differ = (A, B) => {
+    A = A.replace(/aria-label="[^"]*"/g, ''); B = B.replace(/aria-label="[^"]*"/g, '');
+    const re = /-?\d+(?:\.\d+)?/g, ta = A.split(re), tb = B.split(re), na = A.match(re) || [], nb = B.match(re) || [];
+    if (ta.length !== tb.length || ta.some((x, i) => x !== tb[i])) return 'markup';
+    for (let i = 0; i < na.length; i++) if (Math.abs(+na[i] - +nb[i]) > Math.max(0.15, 2e-3 * Math.abs(+na[i]))) return `${na[i]} vs ${nb[i]}`;
+    return null;
+  };
+  // every named line of every template's example, changed in several ways: no throw, and By hand draws the same
+  const CHANGES = ['photon "D"', 'fermion', 'none', '"x"', 'dressed', 'dressed=false', 'faint', 'color=c5', 'bend=0', 'label=""'];
+  let tried = 0; const bad = [];
+  for (const [name, t] of Object.entries(TEMPLATES)) {
+    const names = [...new Set(parse(t.example).items.filter((it) => it.term).flatMap((it) => it.term.edges.map((x) => x.name).filter(Boolean)))];
+    for (const nm of names) for (const ch of CHANGES) {
+      const src = `${t.example}\n${nm} ${ch}`;
+      tried++;
+      try {
+        const a = render(src, { id: 'x' });
+        if (a.errors.length) continue;
+        const b = render(expand(src), { id: 'x' });
+        const why = b.errors.length ? b.errors[0].message : differ(a.html, b.html);
+        if (why) bad.push(`${name} / ${nm} ${ch}: ${why}`);
+      } catch (err) { bad.push(`${name} / ${nm} ${ch}: threw ${err.message}`); }
+    }
+  }
+  ok(tried > 1000 && !bad.length, `every line of every template changed ten ways draws, and By hand draws the same (${tried} changes; ${bad.slice(0, 3).join(' | ')})`);
+  const same = (a, b) => render(a, { id: 'x' }).svg === render(b, { id: 'x' }).svg;
+  // the words of a change
+  ok(/^in -- out photon bend=0\.42 name=F "D"$/m.test(expand('fan-migdal\nF photon "D"')), 'a style and a label: the line keeps its ends, its name and its arc');
+  ok(/^in -> out fermion/m.test(expand('fan-migdal\nG photon\nG fermion')) && /^in -- out photon/m.test(expand('fan-migdal\nG photon')) && /^in -> out fermion/m.test(expand('fan-migdal\nF fermion')), 'the arrow rule: a fermion made a photon loses its arrow; a phonon made a fermion gets one along its written direction');
+  ok(/flip turns a line's arrow round, and a phonon line carries none/.test(e('fan-migdal\nF flip')) && /^in <- out fermion/m.test(expand('fan-migdal\nG flip')), 'flip turns an arrow round, and is an error on a boson');
+  ok(!expand('fan-migdal\nF none').includes('name=F') && /^in -- out phonon/m.test(expand('fan-migdal\nF none\nF phonon')), 'none leaves a line out of the picture and of By hand; a style brings it back');
+  ok(/every line of this term is left out with none/.test(e('propagator\nprop none')) && /every line of this term is left out/.test(e('dyson\nfull none')), 'a term with nothing left to draw is an error');
+  ok(same('a at 0,0; b at 2,0\na -- b screened double=false "W"', expand('a at 0,0; b at 2,0\na -- b screened double=false "W"')) && !same('gw\nW double=false', 'gw') && same('gw\nW double=false', expand('gw\nW double=false')), 'FLAG=false turns a flag off, a style\'s own double too, and By hand keeps it');
+  ok(/^\(-0\.575, 0\) -- in fermion below name=in-leg "k"$/m.test(expand('fan-migdal\nin-leg "k"')), 'a label without a place goes where the template\'s own option puts it (below a leg)');
+  ok(!e('fan-migdal vertical mom=q momside=out\nF mom=""\nF "x"') && !e('gt\ninner above') && !e('gw gamma="\\Gamma" dir=left\nW above'), 'a page word on a template\'s arc, and a label after its momentum arrow is gone');
+  ok(/^\(-0\.575, 0\) -> in fermion name=in-leg$/m.test(expand('fan-migdal\nin-leg arrow=mid')), 'arrow=mid gives an arrowless fermion leg an arrow');
+  ok(render('fan-migdal\nF "D"').html.includes('Fan–Migdal') && !render('fan-migdal\nF photon').html.includes('Fan–Migdal'), 'a new label keeps the template\'s description; a new look replaces it with one made from the lines');
+  ok(render('fan-migdal\nF bulge=9 above\nF "x"').errors.every((x) => x.line === 2), 'a drawing error points at the change that shaped the line, not a later label');
+  // names: exact, the pieces of one line, a stem; shortcuts on the template's line; errors
+  ok(!e('nbody lines="e h e" rungs="13"\nline2 dressed') && !e('rpa n=2 ladder=2\ntop0 dressed') && !e('nbody lines="e h e" rungs="12 23 13"\nout2-leg "x"'), 'a name reaches the pieces of one line (line2, top0, out2-leg)');
+  ok((expand('ladder n=3\nW phonon').match(/ phonon /g) || []).length === 3, 'a name without its number changes every line it numbers');
+  ok(same('sigma2 crossed G2="k" F13="q"', 'sigma2 crossed\nG2 "k"\nF13 "q"') && same('ladder n=3 W2="F"', 'ladder n=3\nW2 "F"'), 'an option named like a line sets its label, as the statement does');
+  ok(/sigma2: G2 is a line: give its label as G2="…"/.test(e('sigma2 G2')) && /unknown option "F9".*lines: in-leg/.test(e('sigma2 F9="x"')) && /unknown template "fan-migdl"; did you mean fan-migdal\?/.test(e('fan-migdl in-leg="x"')), 'shortcut errors name the lines');
+  ok(/s-channel: prop="x" is not a line style: prop= sets a line's style; to label the line prop, write the statement prop "x"/.test(e('s-channel prop="x"')), 'a style option given a label says what it is');
+  ok(/no vertex or line "W" here/.test(e('fan-migdal\nW photon')) && /no vertex or line "F" here \(a line is changed after the statement that draws it/.test(e('F photon\nfan-migdal')), 'a change that misses its line says so');
+  ok(/name=none: none is a word of the language/.test(e('a at 0,0; b at 1,0\na -- b name=none')) && /name=box1: box is a template/.test(e('a at 0,0; b at 1,0\na -- b name=box1')) && /name=a: a is a vertex of this term/.test(e('a at 0,0; b at 1,0\na -- b name=a')) && /cannot take a name/.test(e('a at 0,0; b at 1,0; c at 2,0\na -> b -> c name=x')), 'name= refuses words of the language, templates, vertex names and chains');
+  ok(/ladder names a line "in1-leg", and this term has one already/.test(e('box\nladder')), 'two templates in one term cannot share a line name');
+  ok(/line "G": unexpected point \(1, 2\)/.test(e('fan-migdal\nG (1,2)')) && /below already places the label: drop side=right/.test(e('fan-migdal\nG below side=right')), 'a change refuses a point, and a page word with side=');
+  // equation templates, hand-written names, grid
+  ok(!e('dyson\nfull "\\mathcal{G}"') && /line "full": write what changes/.test(e('dyson\nfull')) && /must be the first statement of its term/.test(e('a at 0,0\ndyson')) && /after an equation template, a statement changes/.test(e('dyson\nS at 0,0')), 'after an equation template a statement changes its parts by name, and cannot add');
+  ok(/^a -- b phonon above bend=0\.5 name=F "D"$/m.test(expand('a at 0,0; b at 2,0\na -- b phonon arc above name=F "F"\nF "D"')), 'a line written by hand with name= is changed by name, and By hand keeps the name');
+  const strip = (x) => x.replace(/aria-label="[^"]*"/g, '');
+  const rt = (src) => { const a = render(src, { id: 'x' }), b = render(expand(src), { id: 'x' }); return !a.errors.length && !b.errors.length && strip(a.svg) === strip(b.svg); };
+  ok(rt('fock\nG at (1.4, -1)') && rt('fan-migdal dressed\nF heavy=false') && rt('a at 0,0; b at 2,0\na -- b phonon2 heavy=false'), 'By hand copies a vertex named like a line, and heavy=false');
+  ok(render('fan-migdal\nG side=in').errors.every((x) => x.line === 2) && /side=in mom=q momside=right/.test(expand('fan-migdal mom=q momside=out\nF below')) && !e('fan-migdal\nF above side=in'), 'a change of place: errors at the change; an arc turned over keeps its momentum arrow outside; side=in with a page word on an arc');
+  ok(render('sigma2 crossed\nG2 "k" below').html.includes('crossed self-energy') && /leg: name=a: a is a vertex/.test(e('a at (0,0)\nleg a left name=a')), 'a page word on a straight line keeps the description; a leg cannot take a vertex\'s name');
+  ok(/>F</.test(render('grid\nfan-migdal', { id: 'x' }).svg) && render('grid\nfan-migdal', { id: 'x' }).svg.includes('>in-leg<'), 'grid writes the lines\' names');
+}
+
+// ---- what the second review found: By hand draws the same picture, and the mirror images stay mirror images ----
+{
+  const { expand } = await import('../src/index.js');
+  const R = (src, unit = 40, styles) => render(src, { id: 'x', unit, styles });
+  // the same picture to a rounding: the markup the same, every number within 0.15 px or 0.2 % (grid writes the vertices
+  // of a line by name, which a copy by hand may call otherwise)
+  const strip = (svg) => svg.replace(/\saria-label="[^"]*"/g, '').replace(/id="[^"]*"/g, '').replace(/ \((?:in|out)\d*(?:, (?:in|out)\d*)*\)</g, '<');
+  const differ = (a, b) => {
+    const sa = strip(a), sb = strip(b), re = /-?\d*\.?\d+(?:e[-+]?\d+)?/g;
+    if (sa.replace(re, '#') !== sb.replace(re, '#')) return 'markup';
+    const na = sa.match(re) || [], nb = sb.match(re) || [];
+    for (let i = 0; i < na.length; i++) if (Math.abs(+na[i] - +nb[i]) > Math.max(0.15, 2e-3 * Math.max(Math.abs(+na[i]), Math.abs(+nb[i])))) return `${na[i]} vs ${nb[i]}`;
+    return null;
+  };
+  const byHand = (src, unit = 40, styles) => {
+    const a = R(src, unit, styles); if (a.errors.length) return `errors ${a.errors[0].message}`;
+    let x; try { x = expand(src, { unit, styles }); } catch (err) { return `threw ${err.message}`; }
+    const b = R(x, unit, styles); return b.errors.length ? `copy errors ${b.errors[0].message}` : differ(a.html, b.html);
+  };
+  const handBad = (srcs, units = [24, 40], styles) => srcs.flatMap((s) => units.map((u) => [s, u, byHand(s, u, styles)])).filter((x) => x[2]).map(([s, u, w]) => `${JSON.stringify(s)} @${u}: ${w}`);
+  const same = (a, b, unit = 40) => { const ra = R(a, unit), rb = R(b, unit); return !ra.errors.length && !rb.errors.length && !differ(ra.html, rb.html); };
+  // mirror images: the momentum arrows, the labels and the triangles of one, x turned over, are those of the other
+  const pts = (svg, re) => [...svg.matchAll(re)].flatMap((m) => [...m[1].matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((q) => [+q[1], +q[2]]));
+  const parts = (svg) => [pts(svg, /<path d="(M[^"]+)" style="stroke:var\(--feyn-muted/g), [...svg.matchAll(/<text class="feyn-lab" x="(-?[\d.]+)" y="(-?[\d.]+)"/g)].map((m) => [+m[1], +m[2]]), pts(svg, /<polygon points="([^"]+)"/g)];
+  const flipped = (A, B) => A.length === B.length && A.every(([x, y]) => B.some(([u, v]) => Math.abs(-x - u) < 0.6 && Math.abs(y - v) < 0.6));
+  const mirrors = (u, m, unit = 40) => { const a = R(u, unit), b = R(m, unit); if (a.errors.length || b.errors.length) return false; const pa = parts(a.svg), pb = parts(b.svg); return pa.every((p, i) => flipped(p, pb[i])); };
+
+  // a lying lens: its own w= and h= are the template's turned round, and By hand writes neither
+  ok(!handBad(['X at (0, 0) lens dir=right w=0.8', 'X at (0, 0) lens dir=left w=0.8 h=0.5', 'fock vertical inner=chi\nX dir=right', 'fock vertical inner=chi\nX dir=0', 'fock inner=chi\nX w=0.8', 'fock inner=chi\nX h=1.4', 'fan-migdal inner=chi chi="\\chi"\nX w=0.8']).length
+    && !handBad(['fock inner=chi mom=q', 'fan-migdal inner=chi mom=q'], [22.857, 22.857142857]).length && !/ w=1\.4| h=0\.8/.test(expand('fock inner=chi')),
+  'By hand draws a lying lens the same, and writes none of its own sizes');
+  // marker=none where a style of the author's or of the site gives a cross; FLAG=false on a style that is dressed
+  ok(!handBad(['style X = coulomb marker=cross\nladder crossed rung=X', 'style X = coulomb marker=cross\nfock\nv X marker=none', 'style X = coulomb marker=cross\nfock\nv X\nv marker=none', 'style D = fermion dressed\na at (0,0)\nb at (2,0)\na -> b D double=false', 'style X = coulomb dressed\nladder rung=X\nW1 double=false']).length
+    && !handBad(['ladder crossed rung=X'], [24, 40], { X: 'coulomb marker=cross' }).length && !/marker=none/.test(expand('ladder crossed')) && /marker=none/.test(expand('fock\nv impurity marker=none')),
+  'By hand keeps marker=none where a style crosses the line, and writes it nowhere else');
+  // a momentum arrow and a label given later by name, in either order, or taken away again, draw the same
+  ok([['trion\nW3 side=left\nW3 mom=q\nW3 "y"', 'trion\nW3 side=left\nW3 "y"\nW3 mom=q'], ['trion\nW3 mom=q\nW3 mom=""\nW3 "y" side=left', 'trion\nW3 "y" side=left'],
+    ['gw gamma="\\Gamma"\nin-leg arc above\nin-leg mom=q\nin-leg "y"', 'gw gamma="\\Gamma"\nin-leg arc above\nin-leg "y"\nin-leg mom=q'], ['gt spin=false\ninner side=out\ninner mom=q\ninner "y"', 'gt spin=false\ninner side=out\ninner "y"\ninner mom=q'],
+    ['gt spin=false\ninner mom=q\ninner mom=""\ninner "y" side=out', 'gt spin=false\ninner "y" side=out'], ['trion rungLabel=""\nW3 mom=q\nW3 "y" side=right', 'trion rungLabel=""\nW3 "y" side=right\nW3 mom=q'],
+    ['gw gamma="\\Gamma"\nin-leg mom=q\nin-leg "y" above', 'gw gamma="\\Gamma"\nin-leg "y" above\nin-leg mom=q'], ['trion\nW3 mom=q\nW3 "y"', 'trion\nW3 "y"\nW3 mom=q']].every(([a, b]) => same(a, b))
+    && !same('trion\nW3 mom=q', 'trion\nW3 mom=q pos=0.5'),
+  'a momentum arrow and a label given later draw the same in either order; a side or a page word the author gives stays');
+  // a momentum arrow the template draws, given again by name, changes nothing
+  ok(same('gw vertical W="" mom=q momside=out', 'gw vertical W="" mom=q momside=out\nW mom=q') && same('fock vertical v="" mom=q momside=out', 'fock vertical v="" mom=q momside=out\nv mom=q')
+    && same('fock vertical inner=chi mom=q', 'fock vertical inner=chi mom=q\nv1 mom=q'), "the template's own momentum arrow given again changes nothing");
+  // a label given to a line the author has curved goes where the template puts it, whenever it is given
+  ok([['fock\nG bend=0.3\nG "y"', 'fock G="y"\nG bend=0.3', 'fock\nG bend=0.3\nG ""\nG "y"', 'fock\nG ""\nG bend=0.3\nG "y"'],
+    ['fan-migdal\nG bend=0.3\nG "QQ"', 'fan-migdal G="QQ"\nG bend=0.3', 'fan-migdal\nG bend=0.3\nG ""\nG "QQ"', 'fan-migdal\nG ""\nG bend=0.3\nG "QQ"'],
+    ['gw gamma="\\Gamma" dir=left\nG bend=-0.3\nG "y"', 'gw gamma="\\Gamma" dir=left G="y"\nG bend=-0.3', 'gw gamma="\\Gamma" dir=left\nG bend=-0.3\nG ""\nG "y"', 'gw gamma="\\Gamma" dir=left\nG ""\nG bend=-0.3\nG "y"']].every(([b1, ...bs]) => bs.every((b) => same(b1, b)))
+    && same('crossed n=2 channel="pp"\nin2-leg bend=0.3\nin2-leg mom=q', 'crossed n=2 channel="pp"\nin2-leg bend=0.3\nin2-leg ""\nin2-leg mom=q')
+    && mirrors('gw gamma="\\Gamma"\nG bend=0.3\nG ""\nG "y"', 'gw gamma="\\Gamma" dir=left\nG bend=-0.3\nG ""\nG "y"') && !same('fan-migdal\nG bend=0.3 side=out\nG "QQ"', 'fan-migdal\nG bend=0.3\nG "QQ"'),
+  "a template's left or right on a line curved by name: the label goes where the template puts it, given before the bend or after; the author's side stays");
+  // a triangle turns over with its template; By hand writes the side it points to
+  const triPairs = [['gw gamma="\\Gamma" vertex=triangle', 'gw gamma="\\Gamma" vertex=triangle dir=left'], ['gw vertical gamma="\\Gamma" vertex=triangle', 'gw vertical gamma="\\Gamma" vertex=triangle dir=left'],
+    ['gt dir=left\nD triangle', 'gt\nD triangle'], ['gt ladder dir=left\nb2 triangle', 'gt ladder\nb2 triangle'], ['gw gamma="\\Gamma" vertex=triangle\nout-leg "x"\nW mom=q', 'gw gamma="\\Gamma" vertex=triangle dir=left\nout-leg "x"\nW mom=q'],
+    ['gt dir=left\nD triangle dir=right', 'gt\nD triangle dir=left']];
+  ok(triPairs.every(([u, m]) => [25, 40].every((unit) => mirrors(u, m, unit))) && !handBad(triPairs.flat(), [25, 40]).length && /^D at \([^)]*\) triangle dir=left$/m.test(expand('gt\nD triangle')),
+    'a triangle in a mirrored template is the mirror image, and By hand writes dir=left');
+  // a momentum arrow inside a tight arc goes outside, as its mirror image does
+  // (arc bulges to the left of the written direction, whatever word places the leg's label: bend=-0.5 in the twin)
+  const tight = [['gt ladder pp n=3 dir=left\nin-leg double width=2 mom=q arc', 'gt ladder pp n=3\nin-leg double width=2 mom=q bend=-0.5'], ['gt ladder pp n=3 dir=left\nin-leg mom=q arc', 'gt ladder pp n=3\nin-leg mom=q bend=-0.5'], ['gt box dir=left\nG mom=q', 'gt box\nG mom=q']];
+  ok(tight.every(([u, m]) => [25, 32, 40].every((unit) => mirrors(u, m, unit))) && !handBad(tight.flat(), [25, 32, 40]).length, 'a momentum arrow in a tight arc: the mirror images stay mirror images, and By hand draws the same');
+  // inside an arc, a momentum arrow whose label would land on a vertex, a label or another line goes outside, unless
+  // momside= puts it inside
+  const out = (src, unit, side) => same(src, `${src} momside=${side}`, unit);
+  ok(out('sigma2 crossed\nF13 mom=q', 24, 'left') && out('sigma2 crossed\nF13 mom=q', 40, 'left') && out('exciton n=3 vertex=charge ext=screened extLabel="W^T"\ntop2 mom=q', 36, 'left')
+    && out('fock\nv mom=q', 24, 'right') && out('a at (0,0)\nb at (2,0)\na -> b fermion arc mom=q "x"', 40, 'right') && !same('gt box\nG mom=q', 'gt box\nG mom=q momside=right', 40),
+  'a momentum arrow inside an arc goes outside where its label would land on a vertex, a label or another line, and momside= keeps it in');
+  // the template's numbers to four decimals, as By hand writes them, at any unit
+  ok(!handBad(['nbody lines="e h e h" rungs="14"\nline2_2 "y"'], [52]).length && !handBad(['exciton n=3 bubbles=2\nW1_2 "y"\nW1_3 "y"', 'rpa n=2 ladder=3\nW1_2 "y"\nW1_3 "y"'], [16]).length
+    && !handBad(['bubble ladder=2\nu0_2 at (3.275, -0.243)\nbottom3 mom=k'], [20]).length && !handBad(['bubble ladder=1 rung="phonon2"'], [26]).length
+    && !handBad(['gw gamma="\\Gamma" dir="left"\nG "WWWWWWWWWWWW"', 'gw gamma="\\Gamma" legLabel="n" dir="left"\nG "WWWWWWWWWWWW"', 'gw gamma="\\Gamma"\nW "x_{nnnnnn}"', 'gw gamma="\\Gamma"\nin-leg "WWWWWWWWWWWW"'], [22.857, 25, 30]).length,
+  "the template's numbers are those By hand writes: the same picture at any unit");
+  // By hand writes no word that changes nothing: bare, a box's pos=below, an arrow at an end that pos= does not move
+  ok(!/ bare/.test(expand('dyson')) && / bare/.test(expand('dyson style=fermion2')) && !/pos=below/.test(expand('debye-waller')) && !/pos=s\b/.test(expand('gt-bse')) && !/pos=s\b/.test(expand('gt box n=2 numbers'))
+    && !/arrow=end arrowpos=/.test(expand('gt\nouter arrow=end')) && /arrow=end/.test(expand('gt\nouter arrow=end')) && !/arrow=start arrowpos=/.test(expand('gt\ninner arrow=start')) && !/arrow=end/.test(expand('fock\nv arrow=end')) && !/arrow=start/.test(expand('gt\nW1 arrow=start'))
+    && !handBad(['dyson', 'dyson style=fermion2', 'debye-waller', 'gt-bse', 'fock\nK at (1, 1.5) box "K" pos=below', 'gt\nouter arrow=end', 'gt\ninner arrow=start', 'fock\nv arrow=end', 'gt\nouter arrow=end ghost']).length,
+  'By hand writes no word that changes nothing, and draws the same');
+  // a label that moved clear of another, or of a vertex: By hand writes its side only where a line written so would not go there
+  ok(!handBad(['gt box n=1 pp\ntop "G_{k+q}"\nW1 "G_{k+q}"', 'gt\nW2 "G_{k+q}"\nW1 "G_{k+q}"', 'gt form=box pp n=1\ntop "abcdefghijklmnop"', 'gt ladder pp n=4\nW1 "abcdefghijklmnop"\nW2 "abcdefghijklmnop"', 'gt-bse\ntop "abcdefghijklmnop"'], [20, 25, 40, 64]).length
+    && /name=top/.test(expand('gt form=box pp n=1\ntop "abcdefghijklmnop"')) && !/side=left name=top/.test(expand('gt form=box pp n=1\ntop "abcdefghijklmnop"')) && !/side=right name=W1/.test(expand('gt box n=1 pp\ntop "G_{k+q}"\nW1 "G_{k+q}"')),
+  'a label that moved: By hand draws it the same, with a side only where it is needed');
+  // tiny values: written so that they read back as the same number
+  ok(!handBad(['gt\nouter bend=0.0000000005', 'fock\nG bend=-0.0000000005 "y"', 'fock\nv bulge=0.0000000005 above', 'hartree\nG size=0.0000000005', 'a at (0,0)\nb at (2,0)\na -> b fermion bend=-0.0000000005 "x"', 'fock\nv bend=0.00003', 'hartree\nG size=0.00004']).length,
+    'By hand writes a tiny number so that it reads back the same');
+  // grid: the names of the lines, and their sides, in the copy too
+  ok(!handBad(['grid\nfock', 'grid\nfock vertical inner=chi\n| fock vertical inner=bubble ladder=1', 'grid\ngw', 'grid\ngt', 'grid\ngt-bse', 'grid\nladder pp', 'grid\ncompton crossed', 'grid\ntriangle-loop fusion', 'grid\ngw gamma="\\Gamma" dir=left'], [25, 40]).length,
+    'grid: By hand draws the names of the lines where the template does');
+  // what the third review found. The statements that change a line may come in any order, alone or in one statement
+  const perms = (a) => (a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((q) => [x, ...q])));
+  const anyOrder = (T, L, set) => {
+    const rs = [...perms(set).map((q) => q.map((x) => `${L} ${x}`).join('\n')), `${L} ${set.join(' ')}`].map((q) => R(`${T}\n${q}`));
+    return rs.some((r) => r.errors.length) ? null : rs.every((r) => !differ(rs[0].html, r.html));
+  };
+  const lines = [['trion', 'W3'], ['trion rungLabel=""', 'W3'], ['gt spin=false', 'outer'], ['gt spin=false', 'inner'], ['gw gamma="\\Gamma"', 'in-leg'], ['biexciton', 'W3'], ['fan-migdal', 'in-leg'], ['fan-migdal legLabel=k', 'in-leg'], ['gw vertical gamma="\\Gamma"', 'W'], ['sigma2', 'F13'], ['gw mom=q', 'W']];
+  const sets = [['"y"', 'side=left'], ['"y"', 'side=right'], ['"y"', 'above'], ['"y"', 'below'], ['mom=q', 'side=left'], ['mom=q', 'side=right'], ['mom=q', 'below'], ['"y"', 'bend=0.3'], ['mom=q', 'arc'], ['"y"', 'mom=q', 'side=left'], ['"y"', 'mom=q', 'pos=0.3'], ['"y"', 'mom=q', 'bend=0.3'], ['"y"', 'side=in', 'arc'], ['side=in', 'bend=0.3'], ['below', 'momside=left'], ['below', 'bend=0.3']];
+  const tried = lines.flatMap(([T, L]) => sets.map((set) => [T, L, set, anyOrder(T, L, set)])).filter((x) => x[3] !== null), badO = tried.filter((x) => !x[3]);
+  ok(tried.length > 120 && !badO.length, `the changes to a line draw the same in any order, and in one statement (${tried.length} sets; ${badO.slice(0, 3).map(([T, L, q]) => `${T} / ${L} ${q.join(' + ')}`).join('; ')})`);
+  ok(same('fan-migdal mom=q momside=out\nF below bend=0.3', 'fan-migdal mom=q momside=out\nF below\nF bend=0.3') && same('gw mom=q\nW momside=left\nW below', 'gw mom=q\nW below\nW momside=left')
+    && same('hartree\nG side=in\nG bend=0', 'hartree\nG bend=0\nG side=in'), "the template's momentum arrow turns over with its arc, and an author's momside= stays; bend=0 on a loop keeps its side=in");
+  // a template's vertex placed anew is still of the mirror image; a dir= the renderer cannot read falls back the same in both
+  ok(same('gw gamma="\\Gamma" dir=left\nout at (-2.8, 0) triangle', 'gw gamma="\\Gamma" dir=left\nout triangle') && mirrors('gt dir=left\nD at (0, 2) triangle', 'gt\nD at (0, 2) triangle')
+    && /^D at \(-2, 0\) triangle dir=left$/m.test(expand('gt\nD at (-2, 0) triangle')) && !handBad(['gt\nD triangle dir=rigth', 'gw gamma="\\Gamma" dir=left\nout triangle dir="  "', 'gt\nD at (0, 2) triangle'], [25, 40]).length,
+    'a vertex placed anew, and a dir= that says nothing, in a mirror image: a triangle points left, and By hand draws it the same');
+  // an option keeps the digits its author gave, and no number is written with an exponent
+  const b5 = 'a at (0,0)\nb at (2,0)\na -> b fermion';
+  ok(/bend=0\.00005 /.test(expand(`${b5} bend=0.00005 "x"`)) && /bend=0\.01234 /.test(expand(`${b5} bend=0.01234 "x"`)) && !/e\+/.test(expand(`${b5} bend=1000000000000000000000 "x"`))
+    && !handBad([`${b5} bend=0.00005 "x"`, `${b5} bend=0.00015 "x"`, `${b5} bend=0.01234 "x"`, 'fock\nG bend=0.00005 "y"', `${b5} bend=1000000000000000000000 "x"`, 'a at (1000000000000000000000, 0)\nb at (2,0)\na -> b fermion "x"']).length,
+    'By hand keeps the digits of an option and writes no exponent');
+  // a momentum arrow keeps clear of labels, vertices and other lines, on the other side of its line or along it: its own
+  // label (12.5 px) at least a letter's width or a line's height from every other
+  const texts = (svg) => [...svg.matchAll(/<text class="feyn-lab" x="(-?[\d.]+)" y="(-?[\d.]+)"([^>]*)>/g)].map((m) => ({ x: +m[1], y: +m[2], mom: /font-size="12\.5"/.test(m[3]) }));
+  const apart = (src, unit = 40) => { const { svg, errors } = R(src, unit), t = texts(svg), q = t.filter((x) => x.mom); return !errors.length && q.length > 0 && q.every((m) => t.every((x) => x.mom || Math.max(Math.abs(m.x - x.x) / 8, Math.abs(m.y - x.y) / 10) > 1.5)); };
+  ok(['nbody lines="e h e h" rungs="12+34 14"\nW3 mom=q', 'biexciton\nW3 mom=q', 'ladder\nW2 mom=q', 'tmatrix\ntop mom=q', 'exciton n=3 vertex=charge ext=screened extLabel="W^T"\nW2 mom=q', 'fan-migdal vertical inner=chi\nin-leg mom=q', 'gt ladder pp n=2\ntop mom=q', 'compton crossed\nprop mom=q'].every((x) => apart(x))
+    && apart('hartree\nout-leg mom=q', 24) && apart('hartree\nout-leg mom="\\mathbf{k}+\\mathbf{q}"') && apart('fock mom=q') && apart('trion\nW3 mom=q'), "a momentum arrow's label keeps clear of every other label");
+  const clear = (src, unit = 40) => { const { svg, errors } = R(src, unit), vs = [...svg.matchAll(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/g)].map((m) => [+m[1], +m[2], +m[3]]); const heads = [...svg.matchAll(/transform="translate\((-?[\d.]+) (-?[\d.]+)\)[^"]*" style="fill:var\(--feyn-muted/g)].map((m) => [+m[1], +m[2]]); return !errors.length && heads.length > 0 && heads.every(([x, y]) => vs.every(([u, v, r]) => Math.hypot(x - u, y - v) > r + 5)); };
+  ok(['gt spin=false\ninner mom=q', 'gt\ninner mom=q', 'gt dir=left\ninner mom=q', 'trion\nW3 mom=q', 'fock mom=q', 'gw vertical gamma="\\Gamma" mom=q'].every((x) => clear(x) && clear(x, 24)), 'a momentum arrow keeps clear of the vertices');
+  ok(!same('a at (0,0)\nb at (2,0)\na -> b fermion mom=q momside=left "x"', 'a at (0,0)\nb at (2,0)\na -> b fermion mom=q momside=left mompos=0.5 "x"') && apart('a at (0,0)\nb at (2,0)\na -> b fermion mom=q momside=left "x"') && out('fock\nv mom=q', 40, 'right'),
+    'an arrow on the side of its line\'s label moves along the line; one that fits stays where it was');
+  // an author's side replaces the template's side and keeps its place along the line, and the template's own side given again
+  // changes nothing; on an arc above and below place the arc, and its label keeps its place
+  ok(same('trion\nW3 "y" side=left', 'trion\nW3 "y" side=left pos=0.25') && same('gw gamma="\\Gamma"\nin-leg "k"', 'gw gamma="\\Gamma"\nin-leg "k" below') && same('gt spin=false\nouter "y"', 'gt spin=false\nouter side=out "y"')
+    && same('fock mom=q momside=out\nv bulge=1.3 above\nv "y"', 'fock mom=q momside=out\nv bulge=1.3 above\nv ""\nv "y"') && same('fock\nin-leg "k"\nin-leg bend=-0.3', 'fock\nin-leg bend=-0.3\nin-leg "k"')
+    && same('fock legLabel=k\nin-leg bend=-0.3', 'fock\nin-leg "k"\nout-leg "k"\nin-leg bend=-0.3') && same('fock legLabel=k\nin-leg arc\nin-leg bend=0', 'fock legLabel=k')
+    && same('gw vertical mom=q momside=out\nW mom=""\nW mom=q', 'gw vertical mom=q momside=out\nW mom=""\nW mom=q\nW "W"'),
+    "an author's side keeps the template's place along the line, and a page word on an arc keeps its label's place");
+  // a template's momentum arrow outside its arc stays outside however the arc is turned over
+  ok(same('fock mom=q momside=out\nv arc below', 'fock mom=q momside=out\nv below\nv arc') && same('fock mom=q momside=out\nv bulge=1.1 below', 'fock mom=q momside=out\nv below\nv bulge=1.1')
+    && same('fock mom=q momside=out\nv bend=-0.45', 'fock mom=q momside=out\nv below') && same('fan-migdal mom=q momside=out\nF below bend=0.3', 'fan-migdal mom=q momside=out\nF bend=0.3\nF below'),
+    "a template's momside=out arrow stays outside an arc turned over with a page word, a signed bend or a bulge");
+  ok(same('fock\nv mom=0', 'fock\nv mom="0"') && texts(R('fock\nv mom=0').svg).some((x) => x.mom) && !texts(R('fock\nv mom=false').svg).some((x) => x.mom), 'mom=0 draws an arrow labelled 0, and mom=false none');
+  // By hand: the options a vertex's shape reads, coordinates as given, and the grid's extent
+  ok(!/ [whr]=/.test(expand('box\nK triangle').split('\n').find((l) => /^K /.test(l))) && !/ r=/.test(expand('sigma\nS box').split('\n').find((l) => /^S /.test(l))) && !/ (r|dir)=/.test(expand('hedin-vertex\nGam box').split('\n').find((l) => /^Gam /.test(l)))
+    && !handBad(['box\nK triangle', 'sigma\nS box', 'hedin-vertex\nGam box', 'fock inner=chi\nX blob', 'a at (0.123456, 0.2)\nb at (2, 0)\na -> b fermion bend=0.40193 "x"'], [25, 40]).length
+    && !handBad(['grid\ncrossed line=photon'], [25]).length && !handBad(['grid\nrpa n=2 ladder=1 ext=photon'], [20]).length,
+    "By hand writes a vertex's options its shape reads, an author's coordinates as given, and a grid of the same extent");
+  // momentum arrows on short legs beside large dots, beside arrowheads and beside each other, and arrows no line comes between
+  const qs = (src, unit) => { const { svg, errors } = R(src, unit), q = texts(svg).filter((x) => x.mom); return errors.length ? [] : q; };
+  const side2 = (src, d, unit = 40) => same(src, `${src} momside=${d}`, unit);
+  ok(side2('gw\nin-leg mom="\\mathbf{k}+\\mathbf{q}"', 'right') && side2('gt\nin-leg mom=q', 'right') && side2('hartree\nout-leg mom=q', 'right') && side2('fan-migdal inner=bubble\nout-leg mom=q', 'right')
+    && apart('hartree\nout-leg mom=q') && !same('fock vertical inner=bubble ladder=2\nright3 "G" mom=q', 'fock vertical inner=bubble ladder=2\nright3 "G" mom=q momside=left')
+    && (() => { const q = qs('ladder\nW mom=q', 40); return q.length === 3 && q.every((a, i) => q.every((b, j) => i === j || Math.abs(a.x - b.x) > 12 || Math.abs(a.y - b.y) > 12)); })(),
+    'a momentum arrow beside a short leg, a letter, a wave, or another momentum arrow');
+  // a template's momside=in keeps its arrow inside where a longer label would take it out
+  ok(!same('fock vertical mom="\\mathbf{k}+\\mathbf{q}"', 'fock vertical mom="\\mathbf{k}+\\mathbf{q}" momside=in') && same('fock vertical mom="\\mathbf{k}+\\mathbf{q}" momside=in', 'fock vertical mom="\\mathbf{k}+\\mathbf{q}"\nv momside=right'),
+    "a template's momside=in keeps its arrow inside, and a longer label takes the arrow of a template without it outside");
+  // By hand: a leg's end to four decimals, an author's arrowpos= and unit as given, no r= that is the shape's own
+  ok(/^\(-0\.6, 0\) -- in photon$/m.test(expand('fock\nleg in left photon')) && /^\(-0\.4243, 0\.4243\) -- in photon$/m.test(expand('fock\nleg in nw 0.6 photon')) && /\(2\.90833, 0\)/.test(expand('fock width=2.33333')) && [...EXAMPLES.map((x) => x.source), ...Object.values((await import('../src/index.js')).TEMPLATES).map((t) => t.example)].every((x) => !/\d\.\d{6}/.test(expand(x)))
+    && /arrowpos=0\.33333/.test(expand('a at (0, 0); b at (3, 0)\na -> b fermion arrowpos=0.33333')) && /^unit 33\.33333$/m.test(expand('unit 33.33333\na at (0, 0); b at (3, 0)\na -> b fermion')) && !/ r=/.test(expand('sigma r=0.42')),
+    'By hand writes a leg end to four decimals, and what an author gave as they gave it');
+  // what the template drew, and what the author gave, held apart through every change
+  const sameAll = (...a) => a.every(([x, y]) => same(x, y));
+  ok(sameAll(['arcs below="13 24" label=W\nW13 bend=0\nW13 arc', 'arcs below="13 24" label=W\nW13 arc'], ['gt ladder pp\nG bend=0\nG ""\nG arc', 'gt ladder pp\nG ""\nG arc'], ['gt ladder pp\nG bend=0\nG arc', 'gt ladder pp\nG arc'])
+    && sameAll(['fock legLabel=k\nin-leg bend=0.3\nin-leg side=left\nin-leg bend=0', 'fock legLabel=k\nin-leg side=left'], ['gt ladder\nG side=left\nG bend=0', 'gt ladder\nG bend=0\nG side=left'], ['fock mom=q momside=out\nv side=left\nv above', 'fock mom=q momside=out\nv above'])
+    && sameAll(['gt spin=false\nouter "x" bulge=0 above', 'gt spin=false\nouter "x" bend=0 above'], ['fock legLabel=k\nin-leg bulge=0', 'fock legLabel=k']),
+    "a template's arc and its words come back after they are straightened or taken away, and an author's side replaces a word on a straight line");
+  ok(sameAll(['fock mom=q momside=out\nv above\nin at 5.2, 0', 'fock mom=q momside=out\nin at 5.2, 0\nv above'], ['a at 0, 0; b at 3, 0\na -- b phonon arc above mom=q momside=left name=F\nF below', 'a at 0, 0; b at 3, 0\na -- b phonon arc below mom=q momside=left name=F']),
+    "a template's arrow turns with its arc when a vertex moves, and a hand-written momside= stays");
+  const headed = (src) => /transform="translate\([^)]*\)[^"]*" style="fill:var\(--feyn-electron/.test(R(src).svg.replace(/--feyn-muted/g, '')) ;
+  ok(headed('fock\nin-leg fermion arrow=end') && headed('fock\nin-leg ghost arrow=mid') && !headed('fock\nG none\nv arrow=none\nv fermion') && same('fock\nv arrow=none\nv fermion', 'fock\nv fermion\nv arrow=none')
+    && !texts(R('fock mom=q\nv mom=false').svg).some((x) => x.mom) && !texts(R('fock mom=false').svg).some((x) => x.mom),
+    'a style with arrow= in one statement, an arrow=none that a later style keeps, and mom=false on a template');
+  ok(!handBad(['a at (0, 0) none r=0.5\nb at (2, 0)\na.n -> b fermion', 'gt box\nT none r=0.3', 'fock\nG size=1.4 dir=up cw wl=12 amp=5', 'fock vertical inner=chi\nX dir=up']).length
+    && / r=0\.5/.test(expand('a at (0, 0) none r=0.5\nb at (2, 0)\na.n -> b fermion')) && !/ (size|dir|wl|amp|cw)/.test(expand('fock\nG size=1.4 dir=up cw wl=12 amp=5')) && !/ dir=/.test(expand('fock vertical inner=chi\nX dir=up')),
+    "By hand keeps the radius of an invisible vertex, whose anchors use it, and leaves out words a line or a lens does not use");
+  // a template's word for a label gives way on a line steeper than 45°, as a label given by name does; an author's is an error
+  ok(sameAll(['fock legLabel=k\nin at (0, 2)', 'fock\nin at (0, 2)\nin-leg "k"\nout-leg "k"']) && !handBad(['fock legLabel=k\nin at (0, 2)', 's-channel\nin at -0.4, 0.4', 'fan-migdal legLabel=k\nin at (0, -1.5)']).length
+    && /steeper than 45/.test(R('fock\nin at (0, 2)\nin-leg "k" below').errors.map((x) => x.message).join()), "a template's below gives way on a steep leg, and an author's is an error there");
+  // an above or below arc to a box's corner does not depend on the order its ends are written in
+  // (the numbers of a picture, whichever end its paths start from; a path's 0 and 1 flags turn with its direction)
+  const drawn = (svg) => [...svg.matchAll(/-?\d*\.?\d+/g)].map((m) => Math.round(+m[0] * 5) / 5).filter((v) => Math.abs(v) > 1).sort((a, b) => a - b).join(' ');
+  const faces = [['T at (0, 0) box w=1.3\na at (-2.25, 2.35)', 'a -> T.nw', 'T.nw <- a'], ['K at (0, 0) box\na at (1.6, 1.7)', 'K.ne -> a', 'a <- K.ne'], ['gt box n=1 pp\nt1 at -0.6, -0.6', '', ''], ['gt box n=1 pp dir=left\nt1 at 0.6, -0.6', '', '']];
+  ok(faces.slice(0, 2).every(([s0, u, v]) => ['above', 'below'].every((w) => [0.2, 0.36, 0.5].every((b) => { const x = R(`${s0}\n${u} fermion ${w} bend=${b}`), y = R(`${s0}\n${v} fermion ${w} bend=${b}`); return !x.errors.length && !y.errors.length && drawn(x.svg) === drawn(y.svg); })))
+    && faces.slice(2).every(([s0]) => !R(s0).errors.length) && mirrors('gt box n=1 pp dir=left\nt1 at 0.6, -0.6', 'gt box n=1 pp\nt1 at -0.6, -0.6'), 'an arc placed above or below to the corner of a box draws the same written from either end, and in a mirror image');
+}
+
+// ---- the names of the lines every template draws (test/names/check.mjs: every template × its variants × its styles) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [new URL('./names/check.mjs', import.meta.url).pathname], { encoding: 'utf8' });
+  const said = (r.stdout + r.stderr).trim().split('\n');
+  ok(r.status === 0, `every line of every template has a stable, unique name, as the naming rules give it (${said.slice(-3).join(' | ')})`);
 }
 
 console.log(`${checks - failures}/${checks} checks passed; ${EXAMPLES.length} examples written to test/out/`);

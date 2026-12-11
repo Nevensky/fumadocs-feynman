@@ -165,7 +165,9 @@ the block's unit: the fence's `unit=`, else the `unit` option.
 
 - Every error becomes a message on the `.mdx` file, whose text starts with `feynman diagram:` and whose rule id is
   `fumadocs-feynman`. It points at the line of the file where the mistake is: blank lines at the top of the block
-  count, and an error in a vertex or line that a template draws points at the template's statement. An error with
+  count, and an error in a vertex or line that a template draws points at the template's statement, or at the last
+  statement that changed that line by its name (other than in its label's text alone, unless the label takes its
+  place from the template). An error with
   no line of its own, such as an empty block, points at the block's first line.
 - MDX loaders, fumadocs-mdx among them, do not print file messages, so the plugin also prints each error on the
   console. `quiet: true` turns this off.

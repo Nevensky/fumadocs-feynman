@@ -38,6 +38,7 @@ const legend = [
   ['photon', '(0,0) -- (1.3,0) photon'],
   ['Coulomb v', '(0,0) -- (1.3,0) coulomb'],
   ['screened W', '(0,0) -- (1.3,0) screened'],
+  ['charge vertex', 'a at 0,0 charge; (-0.6,0) -- a coulomb; a -- (0.6,0) fermion'],
   ['current vertex', 'a at 0,0 current; (-0.6,0) -- a photon; a -- (0.6,0) fermion']
 ].map(([name, src]) => `<span class="lg-item">${render(src, { id: 'lg-' + name.replace(/\W/g, '') }).svg}<span>${esc(name)}</span></span>`).join('');
 
@@ -130,8 +131,8 @@ const html = `<meta charset="utf-8">
   --font-text: "Source Serif 4", "Source Serif Pro", Georgia, serif;
   --font-ui: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --feyn-electron: #2350c8; --feyn-phonon: #c26a00; --feyn-photon: #b5306c; --feyn-c4: #0b8aa3; --feyn-c5: #6d45c4;
-  --feyn-electron-text: #2350c8; --feyn-phonon-text: #92500a; --feyn-photon-text: #a1295f; --feyn-c4-text: #076a80; --feyn-c5-text: #5a37a8;
+  --feyn-electron: #2350c8; --feyn-phonon: #c26a00; --feyn-photon: #b5306c; --feyn-c4: #0b8aa3; --feyn-c5: #6d45c4; --feyn-charge: #49a078; --feyn-eph: #f6e27f;
+  --feyn-electron-text: #2350c8; --feyn-phonon-text: #92500a; --feyn-photon-text: #a1295f; --feyn-c4-text: #076a80; --feyn-c5-text: #5a37a8; --feyn-eph-text: #8c6d0b;
   --feyn-ink: var(--fg); --feyn-muted: var(--muted); --feyn-surface: var(--surface);
   --feyn-font-math: var(--font-text); --feyn-font-text: var(--font-text);
   --radius: 6px;
@@ -140,16 +141,16 @@ const html = `<meta charset="utf-8">
   :root:not([data-theme="light"]) {
     --bg: #0d1119; --surface: #141a26; --surface-2: #1a2131; --fg: #e3e8f1; --fg-2: #c3cad8; --muted: #96a0b3; --rule: #2a3346;
     --accent: #6688f2; --accent-text: #93adff; --bad: #f97066; --hl: rgba(134, 166, 255, 0.10);
-    --feyn-electron: #6688f2; --feyn-phonon: #c67c18; --feyn-photon: #d95e94; --feyn-c4: #169fb6; --feyn-c5: #9372ee;
-    --feyn-electron-text: #93adff; --feyn-phonon-text: #f0aa4f; --feyn-photon-text: #f286b5; --feyn-c4-text: #5cc8dc; --feyn-c5-text: #b9a2ff;
+    --feyn-electron: #6688f2; --feyn-phonon: #c67c18; --feyn-photon: #d95e94; --feyn-c4: #169fb6; --feyn-c5: #9372ee; --feyn-charge: #49a078; --feyn-eph: #f6e27f;
+    --feyn-electron-text: #93adff; --feyn-phonon-text: #f0aa4f; --feyn-photon-text: #f286b5; --feyn-c4-text: #5cc8dc; --feyn-c5-text: #b9a2ff; --feyn-eph-text: #f6e27f;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0d1119; --surface: #141a26; --surface-2: #1a2131; --fg: #e3e8f1; --fg-2: #c3cad8; --muted: #96a0b3; --rule: #2a3346;
   --accent: #6688f2; --accent-text: #93adff; --bad: #f97066; --hl: rgba(134, 166, 255, 0.10);
-  --feyn-electron: #6688f2; --feyn-phonon: #c67c18; --feyn-photon: #d95e94; --feyn-c4: #169fb6; --feyn-c5: #9372ee;
-  --feyn-electron-text: #93adff; --feyn-phonon-text: #f0aa4f; --feyn-photon-text: #f286b5; --feyn-c4-text: #5cc8dc; --feyn-c5-text: #b9a2ff;
+  --feyn-electron: #6688f2; --feyn-phonon: #c67c18; --feyn-photon: #d95e94; --feyn-c4: #169fb6; --feyn-c5: #9372ee; --feyn-charge: #49a078; --feyn-eph: #f6e27f;
+  --feyn-electron-text: #93adff; --feyn-phonon-text: #f0aa4f; --feyn-photon-text: #f286b5; --feyn-c4-text: #5cc8dc; --feyn-c5-text: #b9a2ff; --feyn-eph-text: #f6e27f;
   color-scheme: dark;
 }
 html { scroll-behavior: smooth; }

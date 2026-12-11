@@ -85,7 +85,7 @@ fock vertical legLabel="n\mathbf{k}" G="m,\mathbf{k}+\mathbf{q}" v="v(\mathbf{q}
 
 ## The momentum through the interaction
 
-mom= puts the momentum beside the interaction, as an arrow that points towards the vertex where the electron enters: the way q runs when the inner electron carries k+q, as in Σ(k) = i Σ\_q v(q) G(k+q). momdir=back turns it round, for k−q. Around an inner diagram both pieces carry it, and momtop= labels the upper one. The arrow sits inside, opposite the label, where a short momentum such as q fits; momside=out puts it outside, for a longer one such as Q+G′∥, and the label makes way. By hand, a line’s arrow runs from its first end to its second: the interaction is written from a, so the arrow towards a reads momdir=back there.
+mom= puts the momentum beside the interaction, as an arrow that points towards the vertex where the electron enters: the way q runs when the inner electron carries k+q, as in Σ(k) = i Σ\_q v(q) G(k+q). momdir=back turns it round, for k−q. Around an inner diagram both pieces carry it, and momtop= labels the upper one. The arrow sits inside, opposite the label, where a short momentum such as q fits; momside=out puts it outside, for a longer one such as Q+G′∥, and the label makes way. By hand, a line’s arrow runs from its first end to its second: the interaction is written from `in`, so the arrow towards `in` reads momdir=back there.
 
 ```feynman source
 fock legLabel="\mathbf{k}" G="\mathbf{k}+\mathbf{q}" mom="\mathbf{q}"
@@ -102,10 +102,10 @@ inner=chi splits the interaction around a response function χ, so that it reads
 
 ```feynman source
 fock vertical inner=chi legLabel="n,\mathbf{K}" G="m,\mathbf{K}+\mathbf{Q}" v="v(\mathbf{Q})" vtop="v(\mathbf{Q}+\mathbf{G}'_\parallel)" chi="\chi(\omega-E_{m\mathbf{K}+\mathbf{Q}})"
-a "G_z" pos=below
+in "G_z" pos=below
 c "G_{z1}" pos=right
 d "G_{z2}" pos=right
-b "G'_z" pos=above
+out "G'_z" pos=above
 ```
 
 ## A polarization bubble inside, and a ladder inside that
@@ -115,6 +115,15 @@ inner=bubble puts the polarization bubble itself into the interaction, two elect
 ```feynman source
 fock vertical inner=bubble
 | fock vertical inner=bubble ladder=2 rungLabel=W
+```
+
+## A diagram inside the interaction, lying down
+
+inner= works lying down too: the interaction rises from in, crosses the top through the inner diagram and comes down to out, each piece a quarter turn, and the diagram is as wide as that takes. Both pieces carry the momentum arrow. In Fan–Migdal the inner diagram is the phonon self-energy Π, here an electron–hole bubble with a rung across it, and the phonon pieces stay F⁰ around it.
+
+```feynman source
+fock inner=chi G="m,\mathbf{k}+\mathbf{q}" mom="\mathbf{q}"
+| fan-migdal inner=bubble ladder=1 rungLabel=W
 ```
 
 ## Hartree and Fock, their points labelled
@@ -127,8 +136,8 @@ a "\mathbf{r}" pos=below
 b "\mathbf{r}'" pos=sw
 caption "H"
 + fock vertical G=m legLabel=n
-a "\mathbf{r}'" pos=below
-b "\mathbf{r}" pos=above
+in "\mathbf{r}'" pos=below
+out "\mathbf{r}" pos=above
 caption "F"
 ```
 

@@ -61,13 +61,15 @@ The diagram you built is the Fan–Migdal self-energy, and the template `fan-mig
 fan-migdal
 ```
 
-The **By hand** tab shows what the template stands for: the diagram you built, with the vertices `a` and `b` in the same places, written a little differently.
+The **By hand** tab shows what the template stands for: the diagram you built, with its two vertices in the same places, written a little differently.
 
-- The legs are lines from a point, such as `(-0.575, 0) -- a fermion`, instead of `leg` statements.
-- The electron's label is placed with `side=right`: the right of the direction a → b, which is below.
-- The arc is given by `bend=0.42`, its height divided by the distance between its ends: 0.42 × 2.8 ≈ 1.18 units, on the left of a → b, which is above.
+- The vertices are `in` and `out`, not `a` and `b`: a template calls the vertex where its particle comes in `in`, and the one where it goes out `out`.
+- The legs are lines from a point, such as `(-0.575, 0) -- in fermion`, instead of `leg` statements.
+- The electron's label is placed with `side=right`: the right of the direction `in` → `out`, which is below.
+- The arc is given by `bend=0.42`, its height divided by the distance between its ends: 0.42 × 2.8 ≈ 1.18 units, on the left of `in` → `out`, which is above.
+- Every line carries its name: `name=in-leg` and `name=out-leg` on the legs, `name=G` on the electron line and `name=F` on the phonon arc. After the template, a statement that starts with a name changes that line, as `F photon "D"` draws the phonon arc as a photon labelled D: see [Changing a template's lines](/docs/guides/templates#changing-a-templates-lines).
 
-Templates take options. `fan-migdal dressed` draws the dressed G and F, `vertex=disk` puts screened vertices at `a` and `b`, and `mom="\mathbf{q}"` adds the phonon's momentum beside it. The reference page [Templates](/docs/reference/templates#fan-migdal) lists every option. A template's vertices keep their names, so later statements in the block can label them or attach more lines: see [Using templates](/docs/guides/templates).
+Templates take options. `fan-migdal dressed` draws the dressed G and F, `vertex=disk` puts screened vertices at `in` and `out`, and `mom="\mathbf{q}"` adds the phonon's momentum beside it. The reference page [Templates](/docs/reference/templates#fan-migdal) lists every option, and the template's vertices and lines. A template's vertices keep their names, so later statements in the block can label them or attach more lines: see [Using templates](/docs/guides/templates). Its lines keep theirs, and a statement that starts with one changes that line alone, as `in-leg "n\mathbf{k}"` labels the incoming leg where `legLabel=` labels both: see [Changing a template's lines](/docs/guides/templates#changing-a-templates-lines).
 
 ## Write an equation
 

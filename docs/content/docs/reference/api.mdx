@@ -88,7 +88,8 @@ render('a at (0, 0)\na -> c fermion').errors;
     grid: {
       type: 'boolean',
       default: 'false',
-      description: 'Draw the drafting grid of whole units, with the name of every vertex, as the grid statement does.',
+      description:
+        'Draw the drafting grid of whole units, with the name of every vertex, and the name of every named line, in violet, as the grid statement does.',
     },
   }}
 />
@@ -113,7 +114,7 @@ render('a at (0, 0)\na -> c fermion').errors;
       type: 'DiagramError[]',
       required: true,
       description:
-        "Each error as { message, line }, sorted by line. line counts from 1 at the first line of the block. An error in a vertex or line that a template draws carries the line of the template's statement; an error of the whole block, such as an empty one, has no line. Empty when the diagram is drawn.",
+        "Each error as { message, line }, sorted by line. line counts from 1 at the first line of the block. An error in a vertex or line that a template draws carries the line of the template's statement, or, in a line changed by name, the line of the last change that restyled or reshaped it, moved its label or set anything of its momentum arrow (a new label text alone keeps the line it had); an error of the whole block, such as an empty one, has no line. Empty when the diagram is drawn.",
     },
   }}
 />
@@ -158,19 +159,21 @@ function expand(source: string, options?: { styles?: Record<string, string>; uni
 ```
 
 Writes a block out by hand: each template becomes the vertices, lines and texts it stands for, as plain statements.
-`render(expand(source))` draws the same picture as `render(source)`, with coordinates rounded to four decimals.
+`render(expand(source))` draws the same picture as `render(source)`: a template's numbers have at most four decimals,
+and yours are written as you gave them (with `grid`, the copy's names lack the other names a template keeps, such as
+`in` and `out` of `hartree`'s `a`).
 The **By hand** tab under a `feynman source` block is `expand()` of the block.
 
 ```js
 import { expand } from 'fumadocs-feynman';
 
 expand('fock');
-// a at (0, 0)
-// b at (2.8, 0)
-// (-0.575, 0) -- a fermion
-// b -- (3.375, 0) fermion
-// a -> b fermion side=right "G^0"
-// a -- b coulomb bend=0.45 "v"
+// in at (0, 0)
+// out at (2.8, 0)
+// (-0.575, 0) -- in fermion name=in-leg
+// out -- (3.375, 0) fermion name=out-leg
+// in -> out fermion side=right name=G "G^0"
+// in -- out coulomb bend=0.45 name=v "v"
 ```
 
 The same expansion, as the **By hand** tab of a block:
@@ -179,6 +182,11 @@ The same expansion, as the **By hand** tab of a block:
 fock
 ```
 
+- A template's vertices are written under their names: `in` and `out` for the vertices where the particle comes in
+  and goes out. A vertex the block reached by an earlier name, such as `a` for `in`, is written under its present one.
+- A line with a name, as every line a template draws has, is written with its `name=` before its label, so that the
+  copy can still be changed by name ([Changing a line](/docs/reference/language#changing-a-line)). A line changed by
+  name is written as it is drawn, and a line left out with `none` is not written.
 - The block's own `unit`, `grid` and `style` statements are kept, and so are its captions and any `title` it
   writes. The title a template generates is left out, as it would no longer fit once you change the copy.
 - In an equation, each operator goes on a line of its own before its term, `|` separates diagrams set side by
@@ -192,8 +200,8 @@ fock
   ```js
   import { expand } from 'fumadocs-feynman';
 
-  expand('fock vertical mom=q');               // ... b at (0, 2.8) ...
-  expand('fock vertical mom=q', { unit: 30 }); // ... b at (0, 3.73) ...
+  expand('fock vertical mom=q');               // ... out at (0, 2.8) ...
+  expand('fock vertical mom=q', { unit: 30 }); // ... out at (0, 3.73) ...
   ```
 
 - A block with errors throws an `Error` that lists them in line order, as `renderSVG()` does.
@@ -259,9 +267,25 @@ doc.templates;                    // ['fock', 'gw']
 class Term {
   title: string | null;
   caption: string | null;
+  nodes: Map<string, { name: string; x: number; y: number; shape: string; opts: NodeOptions; anon?: boolean; mirrored?: boolean }>;
+  aliases: Map<string, string>;
+  edges: Array<{
+    from: unknown;
+    to: unknown;
+    style: string;
+    opts: EdgeOptions;
+    name?: string;
+    line?: number;
+    changed?: number;
+    hidden?: boolean;
+    mirrored?: boolean;
+    placed?: { label?: true; mom?: true; momside?: true; page?: true; arrow?: true; keys: string[] /* … */ };
+  }>;
+  vertex(name: string): { name: string; x: number; y: number; shape: string; opts: NodeOptions; anon?: boolean; mirrored?: boolean } | undefined;
   node(name: string, x: number, y: number, shape?: BuiltinShape | string, opts?: NodeOptions): string;
   pt(x: number, y: number): string;
-  edge(from: Endpoint, to: Endpoint, style?: BuiltinLineStyle | string, opts?: EdgeOptions): this;
+  edge(from: Endpoint, to: Endpoint, style?: BuiltinLineStyle | string, opts?: EdgeOptions, name?: string): this;
+  lines(name: string): Term['edges'];
   text(
     str: string,
     x: number,
@@ -280,11 +304,35 @@ One diagram, built in code. Coordinates are in units, with y pointing up, as in 
   `dot` by default.
 - `pt(x, y)` adds an invisible point, for the free end of a leg, and returns the name it makes up (`#p0`, `#p1`,
   …), which the language cannot write.
-- `edge(from, to, style, opts)` adds a line and returns the term, so calls chain. The style is one of
+- `edge(from, to, style, opts, name)` adds a line and returns the term, so calls chain. The style is one of
   [`LINE_STYLES`](#line_styles) or a name given in the `styles` of [`renderModel()`](#rendermodel), `fermion` by
-  default.
+  default, and `name` is the line's name, as `name=` gives it in the language.
+- `edges` holds the lines in drawing order. Each has its ends, `from` and `to` (`{ node, anchor }`, `{ at: [x, y] }`
+  or `{ rel: [dx, dy] }`), its `style` and its `opts`, and may have: `name`, its name; `line`, the line of the block
+  that drew it; `changed`, the line of the last statement that changed how it is drawn, where its label goes, or
+  anything of its momentum arrow (a new label text alone does not count, unless the label takes its place from the
+  template), where an error found while drawing it is reported; `hidden`, true for a line left out with `none`, which
+  is neither drawn nor written by [`expand()`](#expand); `mirrored`, true for the lines of a template drawn as a
+  mirror image (`gw gamma= dir=left`, lying or standing; `gt` and `gt-bse` with their default `dir=right`;
+  `triangle-loop fusion`), where a straight line's label goes on the right of its written direction when nothing else
+  places it, and its momentum arrow on the left; and `placed`, for a line changed by name: whether its label, its
+  momentum arrow, the arrow's `momside=` or its `above` or `below`, or an `arrow=none`, came by name (`label`, `mom`,
+  `momside`, `page`, `arrow`), and in `keys` the options the label or the arrow took from the place the template keeps
+  for the line (`side`, `above`, `below`, `pos`, `dist`, `mompos`), worked out anew at every change, so that the order
+  of the statements does not matter.
+- `lines(name)` returns the lines named `name` or, when no line is, those whose name is `name` with a number (`W`
+  finds `W1`, `W2` and `W3`, and `in-leg` finds `in1-leg` and `in2-leg`), as a statement after a template finds
+  them. Every line a template draws has a name: `TEMPLATES.sigma2.build({ ...TEMPLATES.sigma2.params }).lines('F')`
+  holds its two arcs, `F13` and `F24`.
 - `text(str, x, y, opts)` adds a text at the point, centred on it by default, and returns the term.
 - `title` is the accessible description, and `caption` the caption under the diagram.
+- `nodes` holds the vertices by name, in the order they were placed. `aliases` holds other names for them: a
+  template calls its outer vertices `in` and `out` (`in1`, `out1`, … for several), and keeps the names they had
+  before, such as `a` for `in`, as aliases, as it keeps `in` and `out` for a vertex with a name of its own, such as
+  `S` of `sigma`. A vertex of a template drawn as a mirror image has `mirrored`, true: a triangle there points left
+  unless its own `dir=` says otherwise. `vertex(name)` finds a vertex by its name or by an alias: in a term built by
+  `TEMPLATES.fock.build({ ...TEMPLATES.fock.params })`, `nodes.get('a')` is undefined, and `vertex('a')` is the
+  vertex `in`.
 
 ```js
 import { Term, renderModel } from 'fumadocs-feynman';
@@ -317,6 +365,7 @@ full. A few are written differently in code:
   fermion line gets `'fwd'`, so write `arrow: 'none'` for a fermion line with no arrowhead.
 - `arrow=end` is `arrowAt: 'end'`, and `arrowpos=0.3` is `arrowPos: 0.3`.
 - The bare words `arc` and `bend` are `bend: 0.5` and `bend: 0.35`.
+- `name=F` is not an option but the fifth argument of `edge()`: `t.edge(a, b, 'phonon', { … }, 'F')`.
 
 ### NodeOptions
 
@@ -518,6 +567,11 @@ full. A few are written differently in code:
       description:
         'The line passes over the lines drawn before it: each line it crosses gets a gap, except a dashed or dotted one, which keeps its own gaps.',
     },
+    place: {
+      type: "{ above?: boolean; below?: boolean; side?: 'left' | 'right' | 'in' | 'out'; pos?: number; dist?: number; mompos?: number }",
+      description:
+        'Where a label that a later change gives the line goes when neither the change nor the line gives it a side: a template sets it to the place its own label option uses, such as { below: true } on a leg, with the pos, dist and mompos that go with it, or to the side it gives the line. It fills in only what the line does not have, and what fits the line as it is drawn (left or right on any line but a loop, where neither the place nor the line has an above or below; above or below on a straight line no steeper than 45°; in or out on an arc or a loop), and its side only where the line has none of its own (a side, or above or below on a straight line): a pos or dist of the line or of any change wins over the one here, and mompos counts only on a line with a momentum arrow. A momentum arrow given by name to a line without a label takes pos and mompos. What they take is worked out anew at every change, so the order of the statements does not matter. Where no side, above or below places the line\'s label, the renderer puts it on this place\'s side all the same, as far as that side fits the line as drawn (outside an arc whose place is above or below), and a momentum arrow on the other side, so a label taken away leaves the line there.',
+    },
   }}
 />
 
@@ -592,6 +646,7 @@ interface TemplateSpec {
   example: string;
   params: Record<string, string | number | boolean>;
   flags?: Record<string, Record<string, string | number | boolean>>;
+  drawn?: Record<string, string>;
   build(
     params: Record<string, string | number | boolean>,
     env?: { unit?: number; given?: Set<string> },
@@ -606,6 +661,10 @@ Every template, by name. The [template reference](/docs/reference/templates) is 
   flag (`true` or `false`) or text.
 - `flags` holds bare words that set several options at once, such as `pp` for `ladder`, which sets
   `channel: 'pp'`.
+- `drawn` says, in Markdown, what an option draws by default where its default as written does not say it all (an
+  empty value, 0 or −1, or a label that `dressed` or `inner=` changes):
+  `fan-migdal` has `G: ''`, and `drawn.G` is "`G^0`, or `G` with `dressed`, on the electron line from `in` to
+  `out`". The template reference shows it as the default.
 - `build(params, env)` draws the template and returns a `Term`, or an `Equation` for a template such as `dyson`.
   Give it every option, starting from `params`. It throws an `Error` when options conflict, but unlike the language
   it does not check their names or types.
@@ -680,9 +739,9 @@ a height in units. `trim` marks the shapes at whose edge every line stops.
 | Shape | Kind | Colour | Size | `trim` |
 | --- | --- | --- | --- | --- |
 | `dot` | dot | ink | radius 3 px |  |
-| `charge` | dot | ink | radius 3.4 px |  |
+| `charge` | dot | charge | radius 3.4 px |  |
 | `current` | dot | c4 | radius 3.6 px |  |
-| `eph` | dot | phonon | radius 3.6 px |  |
+| `eph` | dot | eph | radius 3.6 px |  |
 | `dipole` | dot | photon | radius 3.6 px |  |
 | `spin` | dot | c5 | radius 3.6 px |  |
 | `none` | none |  |  |  |
@@ -733,15 +792,18 @@ The colours of the theme. Each token becomes the CSS variable `--feyn-<token>`.
 | Token | Light | Dark | Used for |
 | --- | --- | --- | --- |
 | `electron` | `#2350c8` | `#6688f2` | electron lines, `bubble` and `lens` vertices |
-| `phonon` | `#c26a00` | `#c67c18` | phonon lines, `eph` vertices |
+| `phonon` | `#c26a00` | `#c67c18` | phonon lines |
 | `photon` | `#b5306c` | `#d95e94` | photon, field, Coulomb and screened lines, `dipole` vertices |
 | `c4` | `#0b8aa3` | `#169fb6` | teal: `current` vertices |
 | `c5` | `#6d45c4` | `#9372ee` | violet: gluon lines, `spin` vertices |
+| `charge` | `#49a078` | `#49a078` | green: `charge` vertices |
+| `eph` | `#f6e27f` | `#f6e27f` | pale yellow: `eph` vertices |
 | `electron-text` | `#2350c8` | `#93adff` | labels in the electron hue |
 | `phonon-text` | `#92500a` | `#f0aa4f` | labels in the phonon hue |
 | `photon-text` | `#a1295f` | `#f286b5` | labels in the photon hue |
-| `c4-text` | `#076a80` | `#5cc8dc` | labels in teal |
-| `c5-text` | `#5a37a8` | `#b9a2ff` | labels in violet |
+| `eph-text` | `#8c6d0b` | `#f6e27f` | labels in the `eph` yellow |
+| `c4-text` | `#076a80` | `#5cc8dc` | labels in teal, and the vertex names that `grid` writes |
+| `c5-text` | `#5a37a8` | `#b9a2ff` | labels in violet, and the line names that `grid` writes |
 | `ink` | `#151b29` | `#e3e8f1` | plain, scalar, ghost and boson lines, dots, text |
 | `muted` | `#5a6477` | `#96a0b3` | impurity lines, disks, blobs, boxes, momentum arrows, operators, captions |
 | `surface` | `#ffffff` | `#141a26` | the fill under shapes |

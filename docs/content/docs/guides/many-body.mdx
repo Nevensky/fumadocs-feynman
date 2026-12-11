@@ -26,7 +26,7 @@ bubble vertex=charge ext=coulomb extLabel=v
 - `vertex=` sets both vertices, and `left=` and `right=` one of them: `charge` for the density ρ, which couples to
   a Coulomb line, `current` for the current j, which couples to a photon, `eph`, `dipole` and `spin` for the other
   couplings, and `disk` for a screened vertex. [Notation](/docs/guides/notation#matrix-elements-on-vertices) labels
-  `a0` and `b0` with the matrix elements ρ and j.
+  `in` and `out` with the matrix elements ρ and j.
 - `top=` and `bottom=` label the two electron lines, `dressed` draws them as G, and `label=` writes a name inside
   the bubble (not with `ladder=` or `gamma=`).
 - `width=` sets the width of the bubble (1.6 units); with `ladder=`, the bubble is at least as wide as its rungs
@@ -156,7 +156,7 @@ The [two-particle examples](/docs/examples/two-particle) collect these.
 
 ## Vertex corrections
 
-`vertex-correction` draws a three-point vertex: the external line comes in from the left to `v` and makes an
+`vertex-correction` draws a three-point vertex: the external line comes in from the left at `in` and makes an
 electron–hole pair there, the electron leaving on the upper line and the hole, its arrow running back, on the lower
 one. `n=` interactions (1) run across the two lines. On the left, the electron–photon vertex corrected by a phonon;
 on the right, the Coulomb vertex corrected by W.

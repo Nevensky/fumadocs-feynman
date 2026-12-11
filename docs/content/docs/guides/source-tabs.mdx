@@ -92,16 +92,25 @@ Pass them to MDX with the rest of your components, as in `{ ...codeBlockTabs, Fe
 
 By hand is the block as plain statements, in this order:
 
-1. **Vertices,** each with its position and any shape, label and options: `a at (0, 0)`. A label, shape or colour that
-   you gave a template's vertex in a later statement is written on the vertex itself.
-2. **Lines,** in the order they are drawn, each with its style, every option it has (`bend=`, `side=`, `over`,
-   `arrowpos=`, `mom=` and the rest) and its label. An arrow that a template set becomes `->` or `<-`, and a line
-   without one is written `--`. Points that a template makes up, such as the free ends of external legs, are written
-   as coordinates: `(-1.175, 0) -- a fermion`.
+1. **Vertices,** each with its position and any shape, label and options: `in at (0, 0)`. A label, shape or colour that
+   you gave a template's vertex in a later statement is written on the vertex itself, under the vertex's present
+   name, even if you reached it by an earlier one: `fock` followed by `a "r"` comes out as `in at (0, 0) "r"`.
+2. **Lines,** in the order they are drawn, each with its style, every option that shows in the drawing (`bend=`,
+   `side=`, `over`, `arrowpos=`, `mom=` and the rest), its name and its label:
+   `in -> out fermion side=right name=G "G^0"`. A side that the template gives a line without a word, such as the
+   right of a straight line in a mirror image, is written where a line written by hand would take another, and an
+   option that places nothing, such as a side on a line with no label and no momentum arrow, is left out (with
+   `grid`, a side places the line's name, and is written). An arrow
+   that a template set becomes `->` or `<-`, and a line without one is written `--`. Points that a template makes up,
+   such as the free ends of external legs, are written as coordinates: `(-1.175, 0) -- in fermion name=in-leg`. The
+   names let you change the copy as you would change the template, and `grid` writes them. A line you changed by name
+   is written as it is drawn, and a line you left out with `none` is not written: `fan-migdal` followed by
+   `F photon "D"` and `out-leg none` comes out with `in -- out photon bend=0.42 name=F "D"` and no `out-leg`.
 3. **Texts and the caption.**
 
-Numbers have at most four decimals. In an equation, the operator, `|` or `\\` that begins a term gets a line of its
-own. Comments are not kept.
+Numbers have at most four decimals, as a template's own do, except a number of yours that four decimals would change,
+which is written as you gave it: `bend=0.00005`. In an equation, the operator, `|` or `\\`
+that begins a term gets a line of its own. Comments are not kept.
 
 The rest of the block is treated as follows:
 
@@ -138,17 +147,17 @@ templatesIn('hartree\n+ fock'); // ['hartree', 'fock']
 templatesIn('a at 0,0; b at 2,0\na -> b fermion'); // [] (written by hand)
 
 const hand = expand('fock vertical');
-// a at (0, 0)
-// b at (0, 2.2)
-// (-1.175, 0) -- a fermion
-// b -- (1.175, 2.2) fermion
-// a -> b fermion bend=-0.36 "G^0"
-// a -- b coulomb "v"
+// in at (0, 0)
+// out at (0, 2.2)
+// (-1.175, 0) -- in fermion name=in-leg
+// out -- (1.175, 2.2) fermion name=out-leg
+// in -> out fermion bend=-0.36 name=G "G^0"
+// in -- out coulomb name=v "v"
 
 render(hand).svg; // the same picture as render('fock vertical').svg
 
 // the site's styles and unit are used while expanding, and not written out
-expand('gw\nb -- (3,1) D', { styles: { D: 'photon' } });
+expand('gw\nout -- (3,1) D', { styles: { D: 'photon' } });
 expand('fock vertical mom=q', { unit: 30 });
 ```
 
@@ -162,32 +171,25 @@ The [API reference](/docs/reference/api) has the full signatures.
 
 ## When no template fits
 
-Start from the By hand form of the nearest template, and change what you need. `sigma2` draws its two interactions with
-the same boson. For a phonon crossed by a screened Coulomb line, open the By hand tab of `sigma2 crossed`:
+Start from the nearest template, and change its lines by name. `sigma2` draws its two interactions with the same
+boson. For a phonon crossed by a screened Coulomb line, restyle the second interaction and label both; the By hand tab
+shows the lines as they are now drawn:
 
 ```feynman source
 sigma2 crossed
+F13 "F"
+F24 screened "W"
 ```
 
-Paste it into a block of your own, change the style of the second interaction to `screened`, and label both:
+The arcs are named by the vertices they join, counted from 1 at the left: `F13` runs from `in` to `v2`, and `F24` from
+`v1` to `out`. A line keeps its name whatever it is drawn as, so the screened line is still `F24`, and it keeps the
+`over` that the template gave it: the phonon gets a gap where W crosses it, and W, a dashed line, keeps a dash on the
+crossing. The [template reference](/docs/reference/templates) lists the lines of each template, and while you draft,
+`grid` on a line of its own draws the unit grid and writes the names of the vertices and the lines over the picture.
 
-```feynman source
-v0 at (0, 0)
-v1 at (1.15, 0)
-v2 at (2.3, 0)
-v3 at (3.45, 0)
-(-0.575, 0) -- v0 fermion
-v3 -- (4.025, 0) fermion
-v0 -> v1 fermion
-v1 -> v2 fermion
-v2 -> v3 fermion
-v0 -- v2 phonon bend=0.5 "F"
-v1 -- v3 screened over bend=0.5 "W"
-```
-
-The `over` that came with the copy keeps W passing over F: the phonon gets a gap where W crosses it, and W, a dashed
-line, keeps a dash on the crossing. The vertex names, `v0` to `v3`, are the ones you would use to attach lines to the
-template itself ([Using templates](/docs/guides/templates#attaching-more-lines)). While you draft, `grid` on a line of
-its own draws the unit grid and writes every vertex's name over the picture.
+Statements after a template can also place its vertices anew and attach lines of your own to them
+([Using templates](/docs/guides/templates#attaching-more-lines)). Copy the By hand form when your diagram keeps little
+of the template, or to add a vertex or a line to a term of an equation template, which takes changes only: paste it
+into a block of your own and change what you need. The names come with the copy, so the same changes work on it.
 
 More diagrams written by hand are on the [Written by hand](/docs/examples/written-by-hand) page.

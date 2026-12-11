@@ -50,15 +50,15 @@ o at (4.8, -3) lens label="\chi" dir=right
 
 ## Vertices with their matrix elements
 
-Any vertex can be labelled once it exists, a template’s too: write its name, then a label and where it goes (pos=), a shape or a colour. The names are on the By hand tab, and grid shows them. Charge vertices carry ρ, current vertices j; eph, dipole and spin are the other couplings, each in its particle’s hue.
+Any vertex can be labelled once it exists, a template’s too: write its name, then a label and where it goes (pos=), a shape or a colour. A template calls the vertex where its particle, or here its external line, comes in `in`, and the one where it goes out `out`; the template reference lists the vertices of each template, and the By hand tab and grid show them. Charge vertices carry ρ, current vertices j; eph, dipole and spin are the other couplings: eph in a pale yellow of its own, dipole and spin in their particle’s hue.
 
 ```feynman source
 bubble vertex=charge ext=coulomb extLabel=v
-a0 "\rho_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=sw
-b0 "\rho^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G}')" pos=se
+in "\rho_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=sw
+out "\rho^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G}')" pos=se
 | bubble vertex=current ext=photon extLabel=D
-a0 "j_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=sw
-b0 "j^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G}')" pos=se
+in "j_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=sw
+out "j^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G}')" pos=se
 ```
 
 ## Drafting grid

@@ -33,13 +33,13 @@ m at (2.2, -3) dipole "dipole"
 n at (3.3, -3) spin "spin"
 o at (4.8, -3) lens label="\\chi" dir=right` },
   { group: 'Vocabulary', id: 'labelled-vertices', title: 'Vertices with their matrix elements',
-    note: 'Any vertex can be labelled once it exists, a template’s too: write its name, then a label and where it goes (pos=), a shape or a colour. The names are on the By hand tab, and grid shows them. Charge vertices carry ρ, current vertices j; eph, dipole and spin are the other couplings, each in its particle’s hue.',
+    note: 'Any vertex can be labelled once it exists, a template’s too: write its name, then a label and where it goes (pos=), a shape or a colour. A template calls the vertex where its particle, or here its external line, comes in `in`, and the one where it goes out `out`; the template reference lists the vertices of each template, and the By hand tab and grid show them. Charge vertices carry ρ, current vertices j; eph, dipole and spin are the other couplings: eph in a pale yellow of its own, dipole and spin in their particle’s hue.',
     source: `bubble vertex=charge ext=coulomb extLabel=v
-a0 "\\rho_{n\\mathbf{k},m\\mathbf{k}+\\mathbf{q}}(\\mathbf{G})" pos=sw
-b0 "\\rho^*_{n\\mathbf{k},m\\mathbf{k}+\\mathbf{q}}(\\mathbf{G}')" pos=se
+in "\\rho_{n\\mathbf{k},m\\mathbf{k}+\\mathbf{q}}(\\mathbf{G})" pos=sw
+out "\\rho^*_{n\\mathbf{k},m\\mathbf{k}+\\mathbf{q}}(\\mathbf{G}')" pos=se
 | bubble vertex=current ext=photon extLabel=D
-a0 "j_{n\\mathbf{k},m\\mathbf{k}+\\mathbf{q}}(\\mathbf{G})" pos=sw
-b0 "j^*_{n\\mathbf{k},m\\mathbf{k}+\\mathbf{q}}(\\mathbf{G}')" pos=se` },
+in "j_{n\\mathbf{k},m\\mathbf{k}+\\mathbf{q}}(\\mathbf{G})" pos=sw
+out "j^*_{n\\mathbf{k},m\\mathbf{k}+\\mathbf{q}}(\\mathbf{G}')" pos=se` },
   { group: 'Vocabulary', id: 'grid', title: 'Drafting grid',
     note: 'A line that says grid draws the unit grid and the name of every vertex. Positions are (x, y) in units of 40 px, y up; the main line sits on y = 0, where an equation sets = and +. Delete the line when the diagram is done.',
     source: `grid
@@ -91,7 +91,7 @@ caption "crossed (vertex correction)"` },
     source: `fock vertical legLabel="n\\mathbf{k}" G="m,\\mathbf{k}+\\mathbf{q}" v="v(\\mathbf{q})" mom="\\mathbf{q}"
 | gw vertical legLabel="n\\mathbf{k}" mom="\\mathbf{q}"` },
   { group: 'Self-energies', id: 'momentum', title: 'The momentum through the interaction',
-    note: 'mom= puts the momentum beside the interaction, as an arrow that points towards the vertex where the electron enters: the way q runs when the inner electron carries k+q, as in Σ(k) = i Σ_q v(q) G(k+q). momdir=back turns it round, for k−q. Around an inner diagram both pieces carry it, and momtop= labels the upper one. The arrow sits inside, opposite the label, where a short momentum such as q fits; momside=out puts it outside, for a longer one such as Q+G′∥, and the label makes way. By hand, a line\u2019s arrow runs from its first end to its second: the interaction is written from a, so the arrow towards a reads momdir=back there.',
+    note: 'mom= puts the momentum beside the interaction, as an arrow that points towards the vertex where the electron enters: the way q runs when the inner electron carries k+q, as in Σ(k) = i Σ_q v(q) G(k+q). momdir=back turns it round, for k−q. Around an inner diagram both pieces carry it, and momtop= labels the upper one. The arrow sits inside, opposite the label, where a short momentum such as q fits; momside=out puts it outside, for a longer one such as Q+G′∥, and the label makes way. By hand, a line\u2019s arrow runs from its first end to its second: the interaction is written from `in`, so the arrow towards `in` reads momdir=back there.',
     source: `fock legLabel="\\mathbf{k}" G="\\mathbf{k}+\\mathbf{q}" mom="\\mathbf{q}"
 caption "inner line \\mathbf{k}+\\mathbf{q}"
 | fock legLabel="\\mathbf{k}" G="\\mathbf{k}-\\mathbf{q}" mom="\\mathbf{q}" momdir=back
@@ -101,14 +101,18 @@ caption "momtop=, momside=out"` },
   { group: 'Self-energies', id: 'screened-exchange', title: 'The correlation self-energy: a response function inside the interaction',
     note: 'inner=chi splits the interaction around a response function χ, so that it reads v χ v = W − v, the correlation part of the screened interaction (with the plain Fock diagram it makes GW). Its points are c and d, the lens is X; here every point carries its plane-wave label.',
     source: `fock vertical inner=chi legLabel="n,\\mathbf{K}" G="m,\\mathbf{K}+\\mathbf{Q}" v="v(\\mathbf{Q})" vtop="v(\\mathbf{Q}+\\mathbf{G}'_\\parallel)" chi="\\chi(\\omega-E_{m\\mathbf{K}+\\mathbf{Q}})"
-a "G_z" pos=below
+in "G_z" pos=below
 c "G_{z1}" pos=right
 d "G_{z2}" pos=right
-b "G'_z" pos=above` },
+out "G'_z" pos=above` },
   { group: 'Self-energies', id: 'rpa-exchange', title: 'A polarization bubble inside, and a ladder inside that',
     note: 'inner=bubble puts the polarization bubble itself into the interaction, two electron lines from c to d: the first term of the RPA screening. ladder= adds W rungs inside it, the electron–hole attraction that excitons come from.',
     source: `fock vertical inner=bubble
 | fock vertical inner=bubble ladder=2 rungLabel=W` },
+  { group: 'Self-energies', id: 'inner-lying', title: 'A diagram inside the interaction, lying down',
+    note: 'inner= works lying down too: the interaction rises from in, crosses the top through the inner diagram and comes down to out, each piece a quarter turn, and the diagram is as wide as that takes. Both pieces carry the momentum arrow. In Fan–Migdal the inner diagram is the phonon self-energy Π, here an electron–hole bubble with a rung across it, and the phonon pieces stay F⁰ around it.',
+    source: `fock inner=chi G="m,\\mathbf{k}+\\mathbf{q}" mom="\\mathbf{q}"
+| fan-migdal inner=bubble ladder=1 rungLabel=W` },
   { group: 'Self-energies', id: 'hartree-fock', title: 'Hartree and Fock, their points labelled',
     note: 'The Hartree tadpole and the Fock exchange with the points r and r′ written on their vertices. Standing up, the electron comes in at r′, at the bottom, and leaves at r, at the top.',
     source: `hartree G="-iG(\\mathbf{r}';\\mathbf{r}',0^+)" legLabel=n
@@ -116,8 +120,8 @@ a "\\mathbf{r}" pos=below
 b "\\mathbf{r}'" pos=sw
 caption "H"
 + fock vertical G=m legLabel=n
-a "\\mathbf{r}'" pos=below
-b "\\mathbf{r}" pos=above
+in "\\mathbf{r}'" pos=below
+out "\\mathbf{r}" pos=above
 caption "F"` },
 
   // ---------------- Hedin's expansion and GT ----------------
@@ -217,6 +221,10 @@ caption "crossed"` },
 caption "\\Sigma = iGW\\Gamma"
 | bubble gamma="\\Gamma" top=G bottom=G dressed ext=screened
 caption "P = −iGG\\Gamma"` },
+  { group: 'Vertex corrections', id: 'gw-gamma-standing', title: 'Σ = iGWΓ standing up',
+    note: 'With vertical, GWΓ stands up as the other self-energies do: Γ at the foot, where the electron comes in, W straight up from its tip to out, and the electron arcing up the right. dir=left mirrors it, so that Γ stays where the electron enters.',
+    source: `gw vertical gamma="\\Gamma" legLabel="n\\mathbf{k}"
+| gw vertical gamma="\\Gamma" dir=left` },
 
   // ---------------- particle physics ----------------
   { group: 'Particle physics', id: 'pp-s-channel', title: 'e⁻e⁺ → μ⁻μ⁺ through a photon or a Z',
@@ -263,6 +271,37 @@ caption "gg \\to H"` },
   { group: 'Particle physics', id: 'pp-box', title: 'Light-by-light scattering',
     note: 'Four photons on a loop of four electron propagators: γγ → γγ, which classical electrodynamics forbids.',
     source: `box-loop loopLabel="e^-"` },
+
+  // ---------------- changing templates ----------------
+  { group: 'Changing templates', id: 'change-photon', title: 'A photon in place of the phonon: Σ = iGD',
+    note: 'After a template, a statement that starts with the name of one of its lines changes that line, with the words any line takes: `F photon "D"` makes F, the phonon of fan-migdal, a photon labelled D. The line keeps its ends, its arc and what else the template gave it, dressed included, so the photon is heavy: the full propagator D. Vertices change the same way: `in` and `out` become current vertices, where the photon couples to the electron’s current. The template reference lists the lines of each template’s example, grid writes their names on the diagram, and By hand writes each line with its name=.',
+    source: `fan-migdal dressed
+F photon "D"
+in current; out current` },
+  { group: 'Changing templates', id: 'change-legs', title: 'Each leg its own label: an exchange self-energy off the diagonal',
+    note: 'legLabel= gives both legs one label. By their names, in-leg and out-leg take one each, and a label given without a place goes where legLabel= would put it, below the leg. The electron enters in band n and leaves in band m, both at k, and passes through band n′ at k+q: an element of the exchange self-energy that lies off the diagonal when m ≠ n. G= and v=, fock’s own options, label the lines of those names.',
+    source: `fock G="n'\\mathbf{k}+\\mathbf{q}" v="v(\\mathbf{q})"
+in-leg "n\\mathbf{k}"
+out-leg "m\\mathbf{k}"` },
+  { group: 'Changing templates', id: 'change-exciton', title: 'One rung a phonon: an exciton screened by phonons',
+    note: 'Lines that a count sets are numbered from 1, left to right: the rungs of exciton n=3 are W1, W2 and W3, and `W2 phonon "F"` makes the middle one a phonon, where rung= would change all three. The rung’s ends, t0_2 and u0_2 (grid and the By hand tab show their names), become electron–phonon vertices. In a polar crystal the electron and the hole also interact by exchanging phonons: a term of the Bethe–Salpeter kernel beside W, which screens their attraction further and lowers the binding energy of the exciton.',
+    source: `exciton n=3
+W2 phonon "F"
+t0_2 eph; u0_2 eph` },
+  { group: 'Changing templates', id: 'change-ladder', title: 'Every rung a phonon: the Cooper channel',
+    note: 'A name without its number changes every line it numbers: W is W1, W2 and W3, the rungs, and W1 alone is the first, which carries the label. Made phonons, the rungs keep their names, which say where a line is, not how it looks. The picture is that of `ladder n=3 pp rung=phonon rungLabel=F`, written with the words of a line instead of the template’s options. The ladder sums the phonons two electrons exchange, to all orders: as the phonons attract the electrons near the Fermi surface, it diverges at the critical temperature, the Cooper instability of BCS theory.',
+    source: `ladder n=3 pp
+W phonon
+W1 "F"` },
+  { group: 'Changing templates', id: 'change-sigma2', title: 'Every line labelled in the template statement: the crossed diagram',
+    note: 'In the template statement, an option named like one of its lines sets that line’s label, as the statement `NAME "…"` after it would. G1, G2 and G3 are the pieces of the electron line, from the left, and F13 and F24 the phonons, named by the vertices they join, counted from 1 at the left. The phonon q joins the first vertex to the third, and q′ the second to the fourth, so the third piece carries k+q′; in the rainbow, where q′ joins the second vertex to the third, it carries k+q again. unit 50 draws the diagram at 50 px a unit, to give the labels room, and `G below` puts the labels of G1, G2 and G3 under the line, clear of the arcs.',
+    source: `unit 50
+sigma2 crossed in-leg="\\mathbf{k}" G1="\\mathbf{k}+\\mathbf{q}" G2="\\mathbf{k}+\\mathbf{q}+\\mathbf{q}'" G3="\\mathbf{k}+\\mathbf{q}'" out-leg="\\mathbf{k}" F13="\\mathbf{q}" F24="\\mathbf{q}'"
+G below` },
+  { group: 'Changing templates', id: 'change-amputated', title: 'An amputated self-energy: the legs left out',
+    note: '`none` leaves a line out: here both legs of gw, so that Σ = iGW is amputated, as it enters Dyson’s equation G = G⁰ + G⁰ΣG, where G⁰ and G take the place of the legs. A statement that gives the line a style brings it back, as `in-leg fermion` would, and the By hand tab does not write the lines left out.',
+    source: `gw
+in-leg none; out-leg none` },
 
   // ---------------- hand-written ----------------
   { group: 'Written by hand', id: 'hedin-baym', title: 'Hedin–Baym: W = Wᵉ + Wᵉ χⁱᵒⁿ Wᵉ',

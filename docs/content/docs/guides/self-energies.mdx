@@ -36,11 +36,12 @@ sigma label="\Sigma^{ep}"
 + debye-waller dressed
 ```
 
-`fan-migdal` draws the electron line from `a` to `b`, labelled G⁰ under it, and the phonon arc F⁰ over it.
+`fan-migdal` draws the electron line from `in` to `out`, labelled G⁰ under it, and the phonon arc F⁰ over it.
 `dressed` turns both into full propagators, labelled G and F; `G=` and `F=` set other labels. `vertex=` sets the
-shape of `a` and `b` (here `disk`, a screened vertex), `phonon=` the style of the arc, and `width` the distance
-from `a` to `b` (2.8 units). `debye-waller` draws the hatched vertex `v`, labelled `g^{DW}` (`vertexLabel=`),
-with the phonon loop F⁰ on it, or F with `dressed`.
+shape of `in` and `out` (here `disk`, a screened vertex), `phonon=` the style of the arc, and `width` the distance
+from `in` to `out` (2.8 units). `debye-waller` draws the hatched vertex `v`, labelled `g^{DW}` (`vertexLabel=`),
+with the phonon loop F⁰ on it, or F with `dressed`. The electron comes in and goes out at `v`, so `in` and `out`
+name it too.
 
 ## Hartree, Fock and GW
 
@@ -60,25 +61,35 @@ caption "GW"
 
 `hartree` and `fock` draw the free G⁰ and the bare v (a dashed line); `gw` draws the full G (a double line) and W
 (a double dashed line). `G=`, `v=` and `W=` set the labels, and `legLabel` labels the external electron. `fock`
-and `gw` take `vertex=`, `width` and `dir`, as `fan-migdal` does, and their vertices are `a` and `b`. In
-`hartree`, `a` is on the electron line and `b` at the foot of the loop, and `interaction=` sets the style of the
-line between them (`coulomb`).
+and `gw` take `vertex=`, `width` and `dir`, as `fan-migdal` does, and their vertices are `in` and `out`. In
+`hartree` the electron comes in and goes out at one vertex, `a`, which `in` and `out` name too; `b` is at the foot
+of the loop, and `interaction=` sets the style of the line between them (`coulomb`).
 
 ## Hedin's vertex: Σ = iGWΓ
 
 Hedin's vertex function Γ corrects the vertex at which the electron enters: Σ = iGWΓ, and Γ = 1 gives GW back.
 `gw gamma="\Gamma"` draws Γ as a triangle on the electron line where the electron enters, with W arriving at its
-tip; the electron leaves at the bare vertex `b`.
+tip; the electron leaves at the bare vertex `out`.
 
 ```feynman source
 gw gamma="\Gamma"
 caption "\Sigma = iGW\Gamma"
 ```
 
-The triangle is the vertex `Gam`, coloured with `gcolor=` (`c4`, teal). With `dir=left` the whole diagram is
+The triangle is the vertex `in`, coloured with `gcolor=` (`c4`, teal). With `dir=left` the whole diagram is
 mirrored, so that Γ stays where the electron enters
-([Direction and mirror images](/docs/guides/templates#direction-and-mirror-images)). `gamma=` does not stand up:
-with `vertical` it is an error.
+([Direction and mirror images](/docs/guides/templates#direction-and-mirror-images)). With `vertical` it stands up,
+as the other self-energies do ([Standing up](#standing-up)): Γ sits at the foot, where the electron comes in, W runs
+straight up from its tip to `out`, and the electron arcs up the right. With `dir=left` it is mirrored again, the
+electron coming in from the right and arcing up the left.
+
+```feynman source
+gw vertical gamma="\Gamma"
+caption "standing up"
+| gw vertical gamma="\Gamma" dir=left
+caption "dir=left"
+```
+
 `bubble gamma=` closes a polarization bubble with Γ in the same way, P = −iGGΓ; the
 [vertex corrections examples](/docs/examples/vertex-corrections) show the two side by side.
 
@@ -104,8 +115,8 @@ caption "sequential"
   separates them, so it is not part of Σ: the Dyson equation produces it from the first-order Σ.
 
 `type=` takes the same three names as the flags (`crossed` by default). `dressed` dresses every line, `label`
-names the boson line that starts at the first vertex, and `dir=left` turns the electron round. The vertices are
-`v0` to `v3`, from the left.
+names the boson line that starts at the leftmost vertex, and `dir=left` turns the electron round. The vertices are
+`in`, `v1`, `v2` and `out`, from the left; with `dir=left`, `in` is on the right and `out` on the left.
 
 ## Hedin's expansion: arcs
 
@@ -135,12 +146,14 @@ gw G="" W=""
 The direct diagrams are ladders closed by G, which `gt ladder` draws; the
 [Hedin's expansion examples](/docs/examples/hedins-expansion-and-gt) show the whole figure. `arcs` also takes
 `boson=` for the style of the arcs (`screened`), `label` for the first arc, `spacing` between the vertices
-(0.9 units), `dressed` for a double electron line, `vertex=` and `dir`. The vertices are `v1`, `v2`, ….
+(0.9 units), `dressed` for a double electron line, `vertex=` and `dir`. The vertices are `in`, `v2`, `v3`, … and
+`out`, numbered from the left as in `above=` and `below=`; with `dir=left`, `in` is on the right and `out` on the
+left.
 
 ## Standing up
 
-`fock`, `gw` and `fan-migdal` take `vertical`. The interaction then runs straight up from the lower vertex `a` to
-the upper one `b`, and the electron arcs round on the right, in at the bottom and out at the top. The
+`fock`, `gw` and `fan-migdal` take `vertical`. The interaction then runs straight up from the lower vertex `in` to
+the upper one `out`, and the electron arcs round on the right, in at the bottom and out at the top. The
 interaction carries no arrow, as no boson line does; its label sits on the left, and the electron's outside the
 arc on the right.
 
@@ -153,7 +166,7 @@ caption "GW"
 caption "Fan–Migdal"
 ```
 
-`legLabel` labels the external electron, under the leg at `a` and over the leg at `b`, and the interaction's
+`legLabel` labels the external electron, under the lower leg and over the upper one, and the interaction's
 label can say which momentum it carries:
 
 ```feynman source
@@ -169,28 +182,37 @@ The options of the standing forms:
 | Option | Default | What it does |
 | --- | --- | --- |
 | `vertical` | off | stands the self-energy up |
-| `height` | automatic | the distance from `a` to `b`, in units: 2.2; around an inner diagram, the length of the inner diagram plus 0.9 for each piece of the interaction; longer with `mom=`. The template reference writes the automatic value as 0 |
+| `height` | automatic | the height of the upper vertex above the lower leg, in units: 2.2; around an inner diagram, the length of the inner diagram plus 0.9 for each piece of the interaction; with `gamma=`, 2.8, as W starts at Γ; longer with `mom=` |
 | `legLabel` | | labels the external electron |
-| `inner` | | `chi` or `bubble`: the diagram inside the interaction, from `c` to `d` (`fock` and `fan-migdal`) |
-| `chi` | χ or Π | labels the lens `X`; with `inner=bubble`, the lowest piece of the bubble's left line |
-| `vtop` | | labels the upper piece of the interaction, from `d` to `b` |
-| `ladder` | 0 | the number of rungs across the bubble |
-| `rung` | `screened` | the style of the rungs |
-| `rungLabel` | | labels the first rung |
-| `dir` | `right` | `left`: the electron comes in at `b` and leaves at `a` |
+| `dir` | `right` | `left`: the electron comes in at the top and leaves at the bottom, so `in` is the upper vertex and `out` the lower; with `gamma=`, the diagram is mirrored instead, and Γ stays at the foot |
 
-These options are errors where they would do nothing: `height`, `inner`, `chi`, `vtop`, `ladder`, `rung` and
-`rungLabel` without `vertical`; `ladder`, `rung` and `rungLabel` without `inner=bubble`; `chi` and `vtop` without
-`inner=`. `gw` takes no `inner=`. A `height=` too short for the pieces of the interaction around an inner diagram
-is an error that names the shortest height that fits.
+`height=` without `vertical` is an error: lying down, `width=` sets the size. A `height=` too short for the pieces
+of the interaction around an inner diagram, or for W above Γ, is an error that names the shortest height that fits.
 
 ## Inside the interaction
 
-Standing up, `fock` and `fan-migdal` take `inner=`, which splits the interaction around a diagram of its own:
+`fock` and `fan-migdal` take `inner=`, lying down and standing up, which splits the interaction around a diagram of
+its own:
 
 - `inner=chi` puts in a response-function lens, `X`, labelled with `chi=`: χ in `fock`, Π in `fan-migdal`.
 - `inner=bubble` puts in a polarization bubble of two electron lines, and `ladder=` adds rungs across it.
   `rung=` sets their style (`screened`) and `rungLabel=` labels the first one.
+
+Lying down, the interaction rises from `in`, crosses the top through the inner diagram and comes down to `out`:
+
+```feynman source
+fock inner=chi
+caption "inner=chi"
+| fock inner=bubble
+caption "inner=bubble"
+| fock inner=bubble ladder=2 rungLabel=W
+caption "ladder=2"
+```
+
+Each piece turns through a quarter circle, and the diagram is as wide as that takes. A `width=` you give is kept. A
+narrower one makes the pieces rise more steeply, and one that leaves them too little room is an error that names the
+smallest width that fits. A wider one flattens them until they leave the line at 60°, and beyond that raises the
+inner diagram with them. Standing up, the interaction runs straight up through the inner diagram:
 
 ```feynman source
 fock vertical inner=chi
@@ -201,14 +223,27 @@ caption "inner=bubble"
 caption "ladder=2"
 ```
 
+| Option | Default | What it does |
+| --- | --- | --- |
+| `inner` | | `chi` or `bubble`: the diagram inside the interaction, from `c` to `d` |
+| `chi` | χ or Π with `inner=chi`; none with `inner=bubble` | labels the lens `X`; with `inner=bubble`, the first piece of the bubble's first line: the lowest on the left standing up, the leftmost on top lying down |
+| `vtop` | | labels the second piece of the interaction, from `d` to `out` (to `in` with `dir=left`): the upper one standing up, the right-hand one lying down. `v2="…"` does the same (`F2="…"` in `fan-migdal`) |
+| `ladder` | 0 | the number of rungs across the bubble |
+| `rung` | `screened` | the style of the rungs |
+| `rungLabel` | | labels the first rung |
+
+These options are errors where they would do nothing: `ladder`, `rung` and `rungLabel` without `inner=bubble`, and
+`chi`, `vtop` and `momtop` without `inner=`. `gw` takes no `inner=`: its W is screened already.
+
 The screened interaction is W = v + vχv, with χ the density response function. With χ inside, the Fock diagram
 becomes the correlation self-energy iG(W − v), and with the plain Fock diagram it makes GW. The bubble is the
 lowest term of χ, the polarization of independent electrons, which makes the second-order direct diagram; the
 rungs inside it are the electron–hole attraction that excitons come from.
 
-The inner diagram runs from `c` (below) to `d` (above). They take the vertex kind of `a` and `b` when that is one
-of the dots (`dot`, `charge`, `current`, `eph`, `dipole`, `spin`), and are plain dots otherwise. `vtop=` labels
-the upper piece of the interaction when it differs from the lower one. In a crystal, for instance, χ joins two
+The inner diagram runs from `c` to `d`: from below to above standing up, from left to right lying down. They take
+the vertex kind of `in` and `out` when that is one of the dots (`dot`, `charge`, `current`, `eph`, `dipole`,
+`spin`), and are plain dots otherwise. `vtop=` labels the second piece of the interaction when it differs from the
+first. In a crystal, for instance, χ joins two
 reciprocal lattice vectors G and G′, and the two pieces of v carry q + G and q + G′:
 
 ```feynman source
@@ -217,10 +252,11 @@ fock vertical inner=chi v="v(\mathbf{q}+\mathbf{G})" vtop="v(\mathbf{q}+\mathbf{
 
 ## Naming the points
 
-Every vertex of a template keeps its name, which the **By hand** tab shows, and so does `grid` on a line of its own
-([The names of the vertices](/docs/guides/templates#the-names-of-the-vertices)): `a` and `b` where the electron
-meets the interaction, `c` and `d` at the ends of the inner diagram, `X` for the lens, and `l1`, `r1`, `l2`,
-`r2`, … for the ends of the rungs in a bubble, from the bottom.
+Every vertex of a template has a name, which the **By hand** tab shows, and so does `grid` on a line of its own
+([The names of the vertices](/docs/guides/templates#the-names-of-the-vertices)): `in` and `out` where the
+electron comes in and goes out, at the ends of the interaction, `c` and `d` at the ends of the inner diagram, `X`
+for the lens, and `l1`, `r1`, `l2`, `r2`, … for the ends of the rungs in a bubble standing up, from the bottom.
+Lying down they are `t1`, `u1`, `t2`, `u2`, …, from the left, `t` on the bubble's top line and `u` on its bottom one.
 
 ```feynman source
 grid
@@ -234,10 +270,10 @@ interaction reads v(r, r₁) χ(r₁, r₂) v(r₂, r′), the correlation part 
 
 ```feynman source
 fock vertical inner=chi
-a "\mathbf{r}" pos=below
+in "\mathbf{r}" pos=below
 c "\mathbf{r}_1" pos=se
 d "\mathbf{r}_2" pos=ne
-b "\mathbf{r}'" pos=above
+out "\mathbf{r}'" pos=above
 ```
 
 The same works for every template. Here the Hartree loop is labelled with the density at r′, and in the Fock
@@ -249,8 +285,8 @@ a "\mathbf{r}" pos=below
 b "\mathbf{r}'" pos=sw
 caption "H"
 + fock vertical G=m legLabel=n
-a "\mathbf{r}'" pos=below
-b "\mathbf{r}" pos=above
+in "\mathbf{r}'" pos=below
+out "\mathbf{r}" pos=above
 caption "F"
 ```
 
@@ -273,9 +309,9 @@ caption "GW"
 
 `fan-migdal dressed` draws the full G and the full phonon propagator F, a heavy zigzag, and `debye-waller dressed`
 draws its loop as F. `sigma2 dressed` dresses every line, and `arcs dressed` only the electron line. Standing up,
-`fan-migdal vertical dressed` draws F too, but around an inner diagram the two pieces of the phonon line stay F⁰,
-dressed or not: F already holds every insertion of the phonon self-energy Π, and FΠF would count one of them
-twice. `F=` and `vtop=` set other labels.
+`fan-migdal vertical dressed` draws F too. Around an inner diagram, lying down or standing up, the two pieces of the
+phonon line stay F⁰, dressed or not: F already holds every insertion of the phonon self-energy Π, and FΠF would
+count one of them twice. `F=` and `vtop=` set other labels.
 
 ```feynman source
 fan-migdal vertical dressed
@@ -289,7 +325,9 @@ caption "F^0ΠF^0"
 Time runs from left to right. Lying down, the electron comes in on the left and leaves on the right; standing up,
 it comes in at the bottom from the left and leaves at the top to the right. `dir=left` runs the electron the other
 way, and mirrors `gw gamma=` so that Γ stays where the electron enters: see
-[Direction and mirror images](/docs/guides/templates#direction-and-mirror-images).
+[Direction and mirror images](/docs/guides/templates#direction-and-mirror-images). The names go with the electron:
+with `dir=left`, `in` is the right-hand vertex, or the upper one standing up, and `out` the left-hand or lower one.
+In the mirror image of `gw gamma=`, `in` is Γ: on the right lying down, and still at the foot standing up.
 
 <Cards>
   <Card title="Momentum" href="/docs/guides/momentum">Momentum arrows beside the interaction, and the room they take standing up.</Card>

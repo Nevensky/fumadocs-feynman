@@ -25,6 +25,7 @@ ladder n=3 pp rung=phonon rungLabel=F
 | You write | It sets | Example |
 | --- | --- | --- |
 | `key=value` | one option | `n=3`, `rung=phonon`, `G="m,\mathbf{k}+\mathbf{q}"` |
+| `NAME=value`, with the name of one of its lines | that line's label, unless the template has an option of that name ([Changing a template's lines](#changing-a-templates-lines)) | `sigma2 crossed F13=q` |
 | a flag | the options it stands for | `pp` is `channel=pp`; in `exciton`, `charge` is `vertex=charge ext=screened extLabel=W` |
 | the name of an on/off option | that option, on | `dressed`, `vertical`, `crossed` |
 | a quoted string | the `label` option, in the templates that have one | `propagator "G"`, `bubble "P"` |
@@ -42,16 +43,16 @@ flags.
 
 ## Errors in a template statement
 
-An option that the template does not have is an error that suggests the nearest option and lists the ones there
-are, and a misspelt template name gets the nearest template suggested: [Errors](/docs/guides/errors#unknown-option)
-shows these messages.
+An option that the template does not have, and that is not the name of one of its lines, is an error that suggests
+the nearest option and lists the template's options and lines, and a misspelt template name gets the nearest
+template suggested: [Errors](/docs/guides/errors#unknown-option) shows these messages.
 
 Templates also check the values they are given, and the options that only work together, and say what they
 expect:
 
 ```text
 gt: form=round: the forms are arch, box and ladder
-fock: inner= needs vertical: the inner diagram sits on the straight interaction of the standing self-energy
+fock: ladder= needs inner=bubble: the rungs go inside the bubble
 nbody: rungs: "14" needs two different lines between 1 and 2
 ```
 
@@ -62,13 +63,40 @@ diagram would be. With `strict: true`, the build reports every error and then fa
 ## Adding statements to a template
 
 A template that draws one diagram can share its term with statements of your own, written on the lines after it
-(up to the next line that starts with an operator) or after a `;` on the same line. Its vertices keep their names,
-so these statements can label a vertex, change its shape, and attach lines to it.
+(up to the next line that starts with an operator) or after a `;` on the same line. Its vertices and its lines keep
+their names, so these statements can label a vertex, change its shape and attach lines to it, and change the lines
+the template drew ([Changing a template's lines](#changing-a-templates-lines)). A template calls its outer vertices
+`in` and `out`, so you can reach them without knowing how it is built.
 
 ### The names of the vertices
 
+The vertex where the particle comes in is `in`, and the one where it goes out is `out`: the two vertices on the
+electron line of `fock`, `gw` and `fan-migdal`, or the vertices of `bubble` and `rpa` where the external line
+arrives and leaves. Where the lines come in at several vertices, as in `ladder`, `nbody` and `box-loop`, those are
+`in1`, `in2`, …, numbered from the top, and the vertices where they go out are `out1`, `out2`, …. Time runs from left
+to right, so `in` is on the left and
+`out` on the right, even on the line of a hole, whose arrow runs back. Standing up, `in` is at the bottom and `out`
+at the top, and `dir=left` turns them round with the particle, unless it draws the mirror image
+([Direction and mirror images](#direction-and-mirror-images)).
+
+Where one vertex is both, it keeps its own name, and `in` and `out` are other names for it: the blob `S` of
+`sigma`, the vertex `v` of `debye-waller`, and the vertex `a` of `hartree` on the electron line (its `b` carries the
+loop). In `t-channel`, `u-channel` and `annihilation`, one particle comes in and one goes out at each vertex: the
+upper vertex, `a`, is also `in1` and `out1`, and the lower, `b`, is also `in2` and `out2`. In `s-channel`, the
+particles coming in meet at `in` and those going out leave from `out`; in `compton`, the electron comes in at `in`
+and leaves at `out` (with `crossed`, the photon coming in arrives at `out`, and the one going out leaves from `in`).
+`vertex-correction` has `in`, where the external line arrives, and `out1` and `out2`, the last vertices on the upper
+and lower lines, past which the electron and the hole go out. The options `in1=` to `out2=` of the scattering templates label the particles, and `in=` and `out=` set
+their line styles: they are not vertices. `box` has no `in` or `out`, as its lines end on the corners of `K`
+(`K.nw`, `K.sw`, `K.ne`, `K.se`); neither has `propagator`, whose ends are points, and the box form of `gt` has no
+`in`, as its electron comes in at a corner of `T`. After a template that draws an equation, a statement changes a
+vertex by its name in every term that has it ([After an equation template](#after-an-equation-template)).
+
 Add `grid` on a line of its own to see the names: it draws the unit grid under every term of the block, and writes
-the name of every vertex on top, where a lens or a blob cannot hide it. The By hand tab lists them too.
+the name of every vertex on top, where a lens or a blob cannot hide it, with a vertex's other names in brackets after
+its own: `a (in, out)` in `hartree`. Beside each line it writes the line's name, in violet
+([The names of the lines](#the-names-of-the-lines)). The By hand tab lists the vertices too, under the names they
+have now.
 
 ```feynman source
 grid
@@ -76,30 +104,38 @@ fock vertical inner=chi
 | vertex-correction ext=photon rung=phonon rungLabel=F
 ```
 
-The names that come up most often:
+The other names that come up most often:
 
 | Name | Vertex |
 | --- | --- |
-| `a`, `b` | The two vertices of `fan-migdal`, `fock` and `gw`: `a` on the left and `b` on the right, or `a` below and `b` above with `vertical`. In `hartree`, `a` is on the electron line and `b` carries the loop. |
-| `c`, `d`, `X` | With `inner=`: where the interaction meets the inner diagram, `c` below and `d` above, and the lens `X` of `inner=chi`. |
-| `v` | The vertex of `debye-waller`, and the vertex of `vertex-correction` where the external line arrives. |
-| `Gam` | Hedin's vertex triangle Γ, in `gw gamma=` and `bubble gamma=`. |
-| `S` | The blob of `sigma`. |
-| `v0` to `v3` | The vertices along the electron line of `sigma2`, from the left. |
-| `v1`, `v2`, … | The vertices of `arcs`, numbered as in its `above=` and `below=`. |
-| `a0`, `b0`, `a1`, `b1`, … | The left and right vertex of each bubble of `bubble`, `rpa` and `exciton`, counted from 0. `bubble gamma=` has `a` and `Gam`. |
-| `t1`, `u1`, … | The upper and lower ends of the rungs of `ladder` and `crossed`. |
-| `A`, `B` | The ends of the rung of `vertex-correction`, upper and lower; `A1`, `B1`, … with two rungs or more. |
+| `c`, `d`, `X` | With `inner=`: where the interaction meets the inner diagram, `c` below and `d` above standing up (`c` on the left and `d` on the right lying down), and the lens `X` of `inner=chi`. |
+| `in`, `out` with `gamma=` | Hedin's vertex triangle Γ is `in` in `gw gamma=`, where the electron enters through it, and `out` in `bubble gamma=`, where it closes the bubble. |
+| `v1`, `v2`, … | The vertices between `in` and `out` on the electron line: `v1` and `v2` in `sigma2`, and `v2`, `v3`, … in `arcs`, numbered from the left as in its `above=` and `below=`. |
+| `b0`, `a1`, `b1`, … | The vertices between the bubbles of `rpa`, and of `exciton` with `bubbles=`: `a` on the left of each bubble and `b` on the right, the bubbles counted from 0. |
+| `t2`, `u2`, … | The vertices of `ladder` and `crossed` between the first and the last of each line: `t2`, `t3`, … on the upper line and `u2`, `u3`, … on the lower. |
+| `v1_2`, `v2_2`, … | The rung ends of `nbody`, `trion` and `biexciton` between the first and the last of each line: the line, then the column. |
+| `A1`, `B1`, … | The rung ends of `vertex-correction` before the last, upper and lower, with two rungs or more; the last two are `out1` and `out2`. |
 | `K` | The box of `box`. |
-| `v1_1`, `v2_1`, … | The rung ends of `nbody`, `trion` and `biexciton`: the line, then the column. |
+| `D`, `A`, `o1`, `i1`, … | The vertices of `gt`, which keep their own names. In the arch, `D`, where the electron comes in, is also `in`, and `A`, where it leaves, is also `out`; in the ladder form, `in` and `out` are the ends of the lower line; as a box, it has no `in`, and `out` is `b1` after one rung or more. |
 
 The others, such as the rung ends inside the bubbles of `bubble`, `rpa` and `exciton` (`t0_1`, `u0_1`) or inside
-`inner=bubble` (`l1`, `r1`), and the vertices of `gt`, are on the By hand tab.
+`inner=bubble` (`l1`, `r1` standing up, `t1`, `u1` lying down), are on the By hand tab. The names these vertices had before, such as `a` and `b` of
+`fock`, `a0` and `b1` of `rpa n=2`, `A` and `B` of `vertex-correction` and `Gam` of `gw gamma=`, still work, and the
+[template reference](/docs/reference/templates) lists them with the vertices of the example under each template.
+By hand writes a vertex you reached by an earlier name under its present name.
 
 <Callout type="warn">
-A template's vertex replaces a vertex of the same name written before it, and `a at x,y` written after the template
-replaces the template's `a`, shape and label included. Write your own vertices after the template, under names it
-does not use, and change a template's vertex by its name alone, as below.
+A template cannot take a name that its term has already, as a vertex or as another name for one, so two templates in
+one term that both have an `in`, or a template after a vertex `in` of your own, is an error. Only its earlier names
+give way: a vertex `a` of your own placed before `fock` keeps the name `a`. `fock` followed by `gw`
+in one term gives `gw names a vertex "in", and this term has one already (line 1): set gw beside it with |, in a term of its own`;
+when the vertex is one you placed, the message adds `or give your vertex another name`.
+After the template, `in at x,y` places the template's `in` anew, shape and label included: its lines follow it, and
+it takes the shape and label of that statement, a plain dot without a label when the statement gives none. So a
+block that placed a vertex of its own called `in`, `out`, `in1`, … after a template, which used to make a new vertex,
+now moves the template's: give your vertex another name. Give your
+own vertices names that the template does not use, its earlier names included, and change a template's vertex by its
+name alone, as below.
 </Callout>
 
 ## Labelling and restyling vertices
@@ -107,23 +143,25 @@ does not use, and change a template's vertex by its name alone, as below.
 A statement that starts with the name of a vertex changes that vertex in place. It takes a label, a shape and
 vertex options such as `pos=` and `color=`; the vertex keeps its position and its lines. The label goes in double
 quotes, and `pos=` puts it `below`, `above`, `left`, `right`, at a corner (`ne`, `nw`, `se`, `sw`) or at an angle.
-Here the vertices of the exchange self-energy carry the plane-wave matrix elements ρ of the density:
+Here the vertices of the exchange self-energy standing up, `in` at the bottom and `out` at the top, carry the
+plane-wave matrix elements ρ of the density:
 
 ```feynman source
 fock vertical G="m,\mathbf{k}+\mathbf{q}" v="v(\mathbf{q}+\mathbf{G})"
-a "\rho_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=below
-b "\rho^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=above
+in "\rho_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=below
+out "\rho^*_{n\mathbf{k},m\mathbf{k}+\mathbf{q}}(\mathbf{G})" pos=above
 ```
 
-A shape word changes the kind of vertex. In `vertex-correction`, the option `vertex=` sets the vertex `v` where the
-external line arrives, but the ends of the rung have no option of their own, so they are restyled by name. The
-photon couples to the current at `v` (teal), and the phonon to the electron at `A` and `B` (amber):
+A shape word changes the kind of vertex. In `vertex-correction`, the option `vertex=` sets the vertex `in`, where
+the external line arrives, but the ends of the rung, `out1` and `out2`, have no option of their own, so they are
+restyled by name. The photon couples to the current at `in` (teal), and the phonon to the electron at `out1` and
+`out2` (yellow):
 
 ```feynman source
 vertex-correction ext=photon rung=phonon rungLabel=F
-v current
-A eph
-B eph
+in current
+out1 eph
+out2 eph
 ```
 
 The [language reference](/docs/reference/language) lists the vertex shapes and options.
@@ -131,15 +169,193 @@ The [language reference](/docs/reference/language) lists the vertex shapes and o
 ## Attaching more lines
 
 Lines and legs can start or end at a template's vertices, as at your own. Here `ext=none` leaves out the external
-lines of a chain of two bubbles, and a Coulomb line written by hand closes the chain into a ring: the second-order
-ring diagram of the correlation energy, the lowest of the rings that the RPA sums.
+lines of a chain of two bubbles, and a Coulomb line written by hand from `out` to `in` closes the chain into a ring:
+the second-order ring diagram of the correlation energy, the lowest of the rings that the RPA sums.
 
 ```feynman source
 rpa n=2 ext=none
-b1 -- a0 coulomb bulge=1.8 below "v"
+out -- in coulomb bulge=1.8 below "v"
 ```
 
-`leg` adds an external line to a template's vertex in the same way, as in `leg a0 left photon`.
+`leg` adds an external line to a template's vertex in the same way, as in `leg in left photon`.
+
+## Changing a template's lines
+
+Every line a template draws has a name, as its vertices do, and a statement that starts with the name of a line
+changes that line in place. After the name come the words that a line written by hand takes: a style, flags,
+options and a label ([Lines](/docs/guides/writing-diagrams#lines)). What the statement gives replaces what the line
+had, and the line keeps its ends, its name and everything the statement does not change. `fan-migdal` calls its
+phonon line `F`, so `F photon "D"` draws a photon labelled D in its place. The line keeps `dressed`, so the photon
+is drawn heavy, as the full propagator D is:
+
+```feynman source
+fan-migdal dressed
+F photon "D"
+```
+
+So one way of writing changes any line of any template, whatever the template calls its options (`phonon=` in
+`fan-migdal`, `boson=` in `sigma2`, `rung=` in `ladder`), and it reaches what no option does, such as one leg on its
+own.
+
+| After the name | The line |
+| --- | --- |
+| a style, as in `F photon` | Takes that style. A line made a `phonon`, `photon`, `coulomb`, `screened`, `field`, `gluon` or `impurity` line loses its arrow, as these carry none; a line made a `scalar`, `boson` or `plain` line keeps the arrow it has; and a line whose style carries no arrow, made a `fermion`, gets one along the direction the line is written in, which the By hand tab shows. |
+| a label, as in `F "D"` | Takes that label, and `F ""` removes it. A label given without a place goes where the template's own option would put it, under the legs for instance, and so does one given again after `F ""`; a `pos=` written before stays. |
+| options and flags, as in `F bulge=1.3 above` or `F faint` | Changes as a line written by hand would. `above` and `below` replace each other, as do `bend=`, `bulge=`, `bend` and `arc`, `dressed` and `bare`, and `heavy` and `thin`. |
+| a flag with `=false`, as in `F dressed=false` | Loses that flag. |
+| `flip`, as in `G flip` | Has its arrow turned round. On a line without an arrow, such as a phonon line or a leg of `fock`, `flip` is an error; `arrow=mid` gives such a leg an arrow along the direction it is written in. |
+| `none`, as in `in-leg none` | Is left out. A later statement that gives it a style draws it again. |
+
+A statement that changes only a line's label keeps the template's accessible description, the text that screen
+readers announce for the diagram; one that changes how a line looks, such as its style, `none`, `flip` or a flag,
+replaces it with a description made from the lines ([Accessibility](/docs/guides/how-it-works#accessibility)), and
+a `title "…"` statement sets your own.
+
+### The names of the lines
+
+The names follow a few rules, the same in every template:
+
+- **Symbols.** A line takes the symbol of what the template draws there by default: `G` an electron or a hole, `F`
+  a phonon, `D` a photon, `W` the screened interaction, `v` the Coulomb interaction and `U` an impurity line. Where
+  an option named like a symbol labels the line, the line takes that name, as `V` in `tmatrix` does. Electron lines
+  that run together are named by their roles (below), even when an option labels them: `G=` in `tmatrix` labels
+  `top` and `bottom`. Options that change a style and `dressed` never rename a line, and `dir=` renames only the legs, which go with `in` and `out`: the phonon line of
+  `fan-migdal phonon=photon` is still `F`, and so is the photon after `F photon`.
+- **Numbers.** The lines of a family that a count sets are numbered from 1, even when there is only one: the rungs
+  `W1`, `W2`, … of `ladder` and `exciton`, the rung `F1` of `vertex-correction`, the pieces `G1` to `G3` of the
+  electron line of `sigma2`. A line that the template always draws once keeps the bare symbol: `G` and `F` in
+  `fan-migdal`, `G` and `v` in `fock`, `G` and `W` in `gw`. Around `inner=`, the interaction is two pieces, `F1`
+  and `F2` in `fan-migdal` and `v1` and `v2` in `fock`. The numbers run from left to right on the page, or from
+  bottom to top standing up, and a rung counts by its upper end; `dir=` renumbers nothing. The pieces of a loop are
+  numbered round it (see below), and `gt` and `gt-bse` are the other exception to this order: they number their rungs and the pieces of their lines by the points of the paper they
+  follow ([GT](/docs/guides/many-body#gt)), so `W1` is the rung between `C` and `D` in the arch, on the left by
+  default, but the rung at `b1` in the ladder and box forms, which with the default `dir=right` is on the right.
+- **Arcs** over one electron line are named by the places of the two vertices they join, counted from 1 at the
+  left, as `arcs` counts them in `above=` and `below=`: `F13` and `F24` in `sigma2 crossed`, `F14` and `F23` with
+  `rainbow`, `F12` and `F34` with `sequential`, and `W13`, `W24`, … in `arcs`.
+- **Legs** are named after their particle: `in-leg` where it comes in and `out-leg` where it goes out, as the
+  vertices `in` and `out` are, so that `dir=left` swaps them with the vertices. Several legs are `in1-leg`,
+  `in2-leg`, `out1-leg`, …, numbered from the top, or as the options `in1=` to `out2=` of the scattering templates
+  number the particles. A four-point box has `in1-leg` at its corner nw, `in2-leg` at sw, `out1-leg` at ne and
+  `out2-leg` at se. Where a rung of `nbody`, `trion` or `biexciton` passes over a leg, it cuts the leg into pieces,
+  numbered from the left: `in2-leg1`, `in2-leg2`, ….
+- **Roles** name electron lines that run together: `top` and `bottom` in bubbles and ladders, and in the bubble lying
+  inside an interaction (`inner=bubble`), `left` and `right` in the bubble standing inside one, `outer` and `inner` in the arch of `gt`, and `line1`,
+  `line2`, … from the top in `nbody`, `trion` and `biexciton`. Where rungs cut a line into pieces, the pieces are
+  numbered: `top1`, `top2`, …, or `line1_1`, `line1_2`, …. In a chain of two bubbles or more, the number of the
+  bubble, counted from 0 as in the vertices `b0` and `a1`, comes first: `top0`, `bottom2`, and with rungs `top0_1`
+  and `W0_1`. The lines between the bubbles are `v1`, `v2`, … in `rpa` and `D1`, `D2`, … in `exciton`, `v1` leading
+  into bubble 1.
+- **Particle physics and equations.** The line between the two vertices of a scattering template is `prop`, as is
+  the line of `propagator`, and the pieces of a loop are `loop1`, `loop2`, …, round the loop from the top piece (the side `loopLabel=` labels). `dyson` draws `full` and `free`.
+- **A name without its number** stands for all the lines it numbers: `W` for every rung, `F` for both arcs of
+  `sigma2`, `top` for every piece of an upper line, and `in-leg` for both legs on the left of a ladder. Without the
+  number of a piece, a name stands for the pieces of one line: `line2` for `line2_1`, `line2_2`, …; `top0` for
+  `top0_1`, `top0_2`, …, the pieces of the upper line of bubble 0 (and `W0` for the rungs of that bubble); and
+  `out2-leg` for `out2-leg1` and `out2-leg2`, the two pieces of a cut leg.
+
+`grid` writes the name of every line in violet beside its middle, as well as the names of the vertices. In the
+crossed diagram, the arc `F13` joins `in`, the first vertex, to `v2`, the third:
+
+```feynman source
+grid
+sigma2 crossed
+```
+
+No template names a line like one of its vertices, so each name means one part. A vertex you place yourself can
+share a name with a line, and a statement that starts with that name then changes the vertex: after `fock` and
+`G at (1.4, -1)`, `G "…"` labels your vertex, and `G photon` is an error that says so. Give your vertices names
+that the template's lines do not use.
+
+The [template reference](/docs/reference/templates) lists the lines of each template's example, and what each
+option sets there: in `fan-migdal`, `phonon=` sets the style of `F`, and `legLabel=` the label of `in-leg` and
+`out-leg`. The By hand tab writes every line with its name, as `name=F`
+([The By hand tab and expand()](#the-by-hand-tab-and-expand)), and a line you write yourself takes one the same
+way: after `a -- b phonon bulge=1.2 above name=F "F"`, a statement that starts with `F` changes it as it would a
+template's line. A name is a word of letters, digits and `_`, with `-` between its parts; the words of the
+language, line styles and flags, and the names of templates cannot name a line, and a chain takes no name.
+
+A name that is neither a vertex nor a line of the term is an error that suggests the nearest names and lists those
+there are ([Errors](/docs/guides/errors#a-change-that-misses-its-line)):
+
+```text
+no vertex or line "F1" here; did you mean F13 or F24? (a vertex or a line is changed after it is drawn; the vertices: in, v1, v2, out; the lines: in-leg, out-leg, G1, G2, G3, F13, F24)
+```
+
+### Labelling lines
+
+`legLabel=` gives both legs of `fan-migdal` one label; by their names, each takes its own. Here the electron comes
+in from band n and leaves in band n′, as in an off-diagonal element of the self-energy. A label given without a
+place goes where the template's own option puts its labels, below the legs:
+
+```feynman source
+fan-migdal G="m,\mathbf{k}+\mathbf{q}" F="\mathbf{q}\nu"
+in-leg "n\mathbf{k}"
+out-leg "n'\mathbf{k}"
+```
+
+On the template's own line, an option named like one of its lines sets that line's label, as the statement
+`NAME "…"` after it would. In the crossed diagram, the electron carries k − q − q′ on its middle piece, after both
+phonons have left and before either returns:
+
+```feynman source
+sigma2 crossed G2="k-q-q'" F13="q" F24="q'"
+G2 below
+```
+
+An option sets only the label. Above the line, where it goes by default, the label of `G2` would sit between the
+feet of the arcs, so `G2 below` moves it under the line. The template's own options keep their meaning: in
+`s-channel`, `prop=` sets the style of the line `prop`, and `label=` its label.
+
+### Numbered lines
+
+A numbered name changes one line. Here the second rung of the exciton is a phonon, which carries a part of the
+interaction between the electron and the hole:
+
+```feynman source
+exciton
+W2 phonon "F"
+```
+
+A name without its number changes every line it numbers: `W` is every rung of the ladder, and `W1` the first one
+alone. The block draws the phonon ladder that `rung=phonon rungLabel=F` draws in
+[Writing a template](#writing-a-template), in words that work in every template:
+
+```feynman source
+ladder n=3 pp
+W phonon
+W1 "F"
+```
+
+### Leaving lines out
+
+`none` leaves a line out. Without its legs, the Fock diagram is the self-energy alone, amputated, as it enters
+Dyson's equation:
+
+```feynman source
+fock
+in-leg none
+out-leg none
+```
+
+A line left out is not drawn, takes no room and is not written on the By hand tab. A term that would draw nothing,
+with all its lines left out and no vertex or text to show, is an error: `propagator` followed by `prop none` gives
+`every line of this term is left out with none, and nothing else is drawn: keep one line, or leave the term out`.
+
+### After an equation template
+
+After a template that draws an equation, a statement changes the vertex or the line of that name in every term that
+has it. In `dyson`, `full` is the line of the first term and the last line of the third, and `free` the line of the
+second term and the first line of the third:
+
+```feynman source
+dyson
+full "G_{\mathbf{k}}(\omega)"
+free "G^0_{\mathbf{k}}(\omega)"
+```
+
+A statement that would add to the equation, such as a vertex or a line of your own, is still an error
+([Templates in equations](#templates-in-equations)).
 
 ## Templates in equations
 
@@ -152,14 +368,16 @@ S at (0, 0) blob "\Sigma^{HF}"
 leg S left 0.95; leg S right 0.95
 = hartree
 + fock
-a "\mathbf{r}" pos=below
-b "\mathbf{r}'" pos=below
+in "\mathbf{r}" pos=below
+out "\mathbf{r}'" pos=below
 ```
 
 A line that starts with `|` sets the next diagram beside the last with no operator, and `\\` at the start of a line
 begins a new row; see [Writing diagrams](/docs/guides/writing-diagrams). The templates that draw an equation
-themselves (`dyson`, `hedin-vertex`, `bse`, `tmatrix`, `parquet` and `gt-bse`) must stand alone in their term, but
-operators can join them to other terms.
+themselves (`dyson`, `hedin-vertex`, `bse`, `tmatrix`, `parquet` and `gt-bse`) must be the first statement of
+their term, but operators can join them to other terms. The statements after one change its parts by name, its
+vertices and lines in every term that has them ([After an equation template](#after-an-equation-template)), but
+cannot add to it: to add a vertex or a line, write the equation out by hand, starting from its By hand tab.
 
 ## Direction and mirror images
 
@@ -169,29 +387,42 @@ the top to the right.
 
 The templates in which a particle runs one way take `dir=left`, which runs it from right to left: `propagator`,
 `dyson`, `fan-migdal`, `fock`, `gw`, `sigma2`, `arcs`, `gt`, `gt-bse`, `nbody`, `trion` and `biexciton`. Mostly
-this turns the arrows round and leaves the picture as it is. Where the two ends of a diagram differ, `dir=left`
-draws the mirror image instead, so that the electron still enters through the same part. In `gw gamma=` the
-electron enters through Hedin's vertex Γ, which moves to the right:
+this turns the arrows round and leaves the picture as it is, and `in` and `out` go with the particle: `in` is now
+the vertex on the right, or the top one standing up. The legs `in-leg` and `out-leg` go with them, and the other
+lines keep their names. Where the two ends of a diagram differ, `dir=left` draws the mirror image instead, so that
+the electron still enters through the same part. In `gw gamma=` the electron enters through Hedin's vertex Γ, which
+is `in`: lying down it moves to the right, and standing up it stays at the foot while the electron arcs up the left
+instead of the right:
 
 ```feynman source
 gw gamma="\Gamma"
 | gw gamma="\Gamma" dir=left
+| gw vertical gamma="\Gamma" dir=left
 ```
 
 `gt` and `gt-bse` work the same way. The figures of Müller, Blügel and Friedrich, PRB 100, 045130 (2019), run the
 electron from right to left, as `dir=left` does, and the default, `dir=right`, draws their mirror image
-([GT](/docs/guides/many-body#gt)). A momentum
-arrow drawn with `mom=` follows the electron: it still points towards the vertex where the electron enters. See
-[Momentum](/docs/guides/momentum).
+([GT](/docs/guides/many-body#gt)). A label or a momentum arrow given later by a line's name is mirrored too: in
+the mirror image, a straight line's label goes on the right of its written direction where nothing else places it,
+labelled now or later, and its momentum arrow on the left. The By hand tab writes that `side=right` on a line that
+has a label, or a momentum arrow that `momside=` does not place (with `grid`, on any line, for its name), wherever a
+line written by hand would end up on the left. A triangle without a `dir=` of its own points left in the mirror image,
+and By hand writes that `dir=left`; Γ points up, mirrored or not. A momentum arrow drawn with `mom=` follows the electron: it still points towards `in`, the vertex where
+the electron enters. See [Momentum](/docs/guides/momentum).
 
 ## The By hand tab and expand()
 
 With the word `source` in its fence, a block that uses a template shows its source in two tabs, as every diagram on
 this page does: **Template**, the block as written, and **By hand**, the same diagram written out vertex by vertex
 and line by line. `expand()` from the package returns the By hand form, and `render(expand(src))` draws the same
-picture as `render(src)`. So the By hand form is a starting point when no template quite fits: copy it and change
-what you need. The vertices keep their names, and the points that a template makes up, such as the free ends of its
-legs, are written as coordinates.
+picture as `render(src)` (with `grid`, the copy's names lack the other names in brackets, which By hand cannot write).
+So the By hand form is a starting point when no template quite fits: copy it and change
+what you need. The vertices keep their names, a vertex you reached by an earlier name is written under its present
+one (`rpa n=2 ext=none` followed by `b1 -- a0 …` comes out as `out -- in …`), and the points that a template makes
+up, such as the free ends of its legs, are written as coordinates. Every line the template drew is written with its
+name before its label, as in `in -- out phonon bend=0.42 name=F "F^0"`, so that the copy can still be changed by
+name and `grid` still shows the names. A line changed by a statement is written as it is drawn, and a line left out
+with `none` is not written.
 
 [Source tabs](/docs/guides/source-tabs) shows how to turn the tabs on for every block, what By hand contains and how
 to call `expand()` in code, and the [API reference](/docs/reference/api#expand) gives its signature.

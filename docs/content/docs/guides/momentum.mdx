@@ -22,7 +22,7 @@ page's right, and the momentum arrow takes the other side.
 ## The interaction of a self-energy
 
 `fock`, `gw` and `fan-migdal` take `mom="\mathbf{q}"`, lying down and standing up. The arrow points towards the
-vertex where the electron enters. That is the way q runs when the inner electron carries k+q, as in
+vertex `in`, where the electron enters. That is the way q runs when the inner electron carries k+q, as in
 Σ(k) = i Σ_q v(q) G(k+q): at that vertex the electron brings k and the interaction brings q, and k+q goes on along
 the inner line. `momdir=back` turns the arrow round, for an inner line that carries k−q.
 
@@ -35,13 +35,15 @@ caption "inner line \mathbf{k}−\mathbf{q}: momdir=back"
 caption "momtop=, momside=out"
 ```
 
-With `dir=left` the electron enters at `b`, and the arrow points there. With `gw gamma=` it points to Γ, where
-the electron enters, mirrored or not. Around an inner diagram both pieces of the interaction carry the arrow, and
-`momtop=` labels the upper one when its momentum differs, as `vtop=` does the interaction's label: in the third
-diagram the two pieces carry Q and Q + G′∥, which differ by a reciprocal lattice vector.
+With `dir=left` the electron enters at the right-hand vertex, or the upper one standing up, which is then `in`,
+and the arrow points there. With `gw gamma=` it points to Γ, where the electron enters, mirrored or not: Γ is the
+vertex `in`. Around an inner diagram both pieces of the interaction carry the arrow, and `momtop=` labels the second
+one (the upper one standing up, the right-hand one lying down) when its momentum differs, as `vtop=` does the
+interaction's label: in the third diagram the two pieces carry Q and Q + G′∥, which differ by a reciprocal lattice
+vector.
 
-Standing up on a single line, the arrow points down to `a`, where the electron comes in with nk and goes on as
-m, k+q:
+Standing up on a single line, the arrow points down to the vertex `in`, where the electron comes in with nk and
+goes on as m, k+q:
 
 ```feynman source
 fock vertical legLabel="n\mathbf{k}" G="m,\mathbf{k}+\mathbf{q}" v="v(\mathbf{q})" mom="\mathbf{q}"
@@ -49,18 +51,19 @@ fock vertical legLabel="n\mathbf{k}" G="m,\mathbf{k}+\mathbf{q}" v="v(\mathbf{q}
 ```
 
 On these templates `momdir=` takes only `back`, and `momside=` only `in` or `out`. `momdir`, `momside` and
-`momtop` without `mom=` are errors, and so is `momtop` without `vertical` and `inner=`; `gw` has no `momtop`.
+`momtop` without `mom=` are errors, and so is `momtop` without `inner=`; `gw` has no `momtop`.
 
 ## Where the arrow sits
 
 The arrow sits inside, between the interaction and the electron, on the other side of the interaction from its
-label. A short momentum such as q or Q fits there; `momside=in` says the same as leaving it out. A longer one, such
-as Q + G′∥, does not, and `momside=out` puts the arrow outside. The interaction's label makes way:
+label, where it fits. A short momentum such as q or Q does. Standing up, a longer one, such as k − k′ or Q + G′∥,
+does not, and its arrow goes outside by itself, clear of the interaction's label; `momside=in` keeps it inside.
+`momside=out` puts any arrow outside, and the interaction's label makes way:
 
-- lying down, it moves inside the arc;
+- lying down, it moves inside the arc, or inside each piece around an inner diagram;
 - standing up, on a single line, it stays outside, low on the line, with the arrow above it;
-- around an inner diagram, each label sits near `a` or `b`, and each arrow nearer the middle, as in the third
-  diagram above.
+- standing up around an inner diagram, each label sits near the vertex `in` or `out`, and each arrow nearer the
+  middle, as in the third diagram above.
 
 ```feynman source
 fock mom="\mathbf{q}"
@@ -75,21 +78,29 @@ caption "momside=out"
 
 ## Room for the arrow standing up
 
-Standing up, the electron passes close to the interaction near `a` and `b`. So that the arrow and its label clear
-it, `mom=` lengthens the interaction: a single line to 2.8 units, and each piece around an inner diagram to 1.45,
-or to 1.6 with `momside=out`, where the label and the arrow sit one above the other. A `height=` you give is kept
-as long as it leaves the arrow room. One shorter than 2.6, or than 1.35 a piece around an inner diagram, is an
-error that names the shortest height that fits.
+Standing up, the electron passes close to the interaction near the vertices `in` and `out`. So that the arrow and
+its label clear it, `mom=` lengthens the interaction: a single line to 2.8 units, and each piece around an inner
+diagram to 1.45, or to 1.6 with `momside=out`, where the label and the arrow sit one above the other. With `gamma=`,
+W starts inside Γ, 0.6 units above the electron line (the triangle's tip is at 0.9), and `height=` counts from the
+line, so GWΓ stands 0.6 taller. A `height=` you give is kept as long as it leaves the arrow room. One shorter than 2.6 (3.2 with `gamma=`),
+or than 1.35 a piece around an inner diagram, is an error that names the shortest height that fits.
 
 | Length in units, standing up | Without `mom=` | With `mom=` | With `momside=out` | Shortest `height=` with `mom=` |
 | --- | --- | --- | --- | --- |
 | The interaction, one line | 2.2 | 2.8 | 2.8 | 2.6 |
 | Each piece around an inner diagram | 0.9 | 1.45 | 1.6 | 1.35 a piece |
 | All of `fock vertical inner=chi` | 3.2 | 4.3 | 4.6 | 4.1 |
+| All of `gw vertical gamma=`, from the electron line | 2.8 | 3.4 | 3.4 | 3.2 |
+
+Lying down, each piece around an inner diagram reaches as far across as the inner diagram sits high: 0.9 units, 1.45
+with `mom=` and 1.6 with `momside=out`, or higher where a bubble needs it to stay half a unit clear of the electron
+line. So `fock inner=chi` is 3.2 units wide, 4.3 with `mom=` and 4.6 with `momside=out`, and a `width=` shorter than
+4.1 with `mom=` is an error that names the smallest width that fits.
 
 These are the lengths at 40 px per unit and more. The arrow and its label keep their size in px, so below 40 px
 per unit they take more units: with `mom=`, the lengths grow by 40/unit, and so do the inner diagram and, lying
-down, the default width of 2.8 units. The legs do not, and nothing grows without `mom=`. The shortest `height=`
+down, the default width of 2.8 units. The legs do not, nor does Γ, so with `gamma=` only W grows: GWΓ stands
+0.6 + 2.8 × 40/unit units tall. Nothing grows without `mom=`. The shortest `height=`
 accepted grows likewise, and a `height=` or `width=` that the block gives is kept as written. The unit can come
 from the block (`unit 30`), from the fence (`unit=30`) or from the site
 ([Site-wide notation and unit](/docs/installation#site-wide-notation-and-unit)). This block is drawn with `unit=30`
@@ -103,19 +114,21 @@ fock vertical mom="\mathbf{q}"
 
 ## Written out by hand
 
-In the **By hand** tab the interaction is an ordinary line with `mom=`, written from `a` to `b`: from the tip of Γ
-with `gamma=`, upwards when standing, and in two pieces around an inner diagram, `a` to `c` and `d` to `b`. A
-line's momentum arrow runs along it, from its first end to its second, unless `momdir=back`. So the template
-options come out as:
+In the **By hand** tab the interaction is an ordinary line with `mom=`, written from left to right, or upwards when
+standing: from `in` to `out`, or from `out` to `in` with `dir=left`. With `gamma=` it is written from inside the tip of Γ
+to `out`, mirrored or not, and around an inner diagram in two pieces, from the lower (or left-hand) vertex to `c` and
+from `d` to the upper (or right-hand) one. A line's momentum arrow runs along it, from its first end to its second, unless `momdir=back`. So
+the template options come out as:
 
 | Template | By hand |
 | --- | --- |
-| an arrow towards `a`, or Γ | `momdir=back` |
-| an arrow towards `b` | no `momdir` |
+| an arrow towards the vertex `in` (Γ with `gamma=`) | `momdir=back` on a line written towards `out`; none on one written towards `in` |
+| an arrow towards the vertex `out` (`momdir=back`) | no `momdir` on a line written towards `out`; `momdir=back` on one written towards `in` |
 | `momside=out` | `momside=left`; `momside=right` for `gw gamma= dir=left`, the mirror image |
 | `momside=out`, lying down | `side=in` on a labelled line, which puts the label inside |
 | `momside=out`, standing up | `pos=` for the label and `mompos=` for the arrow, on a labelled line |
-| `momtop=` | the `mom=` of the upper piece, from `d` to `b` |
+| `momtop=` | the `mom=` of the second piece, from `d` to the upper or right-hand vertex |
+| `gw vertical gamma= dir=left` | `side=right` on W when it has its label, or an arrow that `momside=` does not place: the mirror image turns the side of every straight line over, here the side of W's label, away from G, so that the arrow, on the other side, sits between W and G |
 
 ```feynman source
 gw gamma="\Gamma" mom="\mathbf{q}" momside=out
@@ -129,9 +142,19 @@ Any line takes `mom=`, a fermion line too, and `momdir=`, `momside=` and `mompos
 - The arrow runs along the written direction, from the line's first end to its second, whatever arrowhead the line
   carries: `a <- b fermion mom="k"` has its momentum arrow from a to b. `momdir=back` turns it round.
 - On a straight line or an arc it sits at the label's place along the line, on the other side of the line, or
-  opposite where a label would go when there is none. On a straight line with no label, `above` or `below` puts
+  opposite where a label would go when there is none. On a template's line, that is where a label given later by
+  the line's name would go: `fock` followed by `in-leg mom="k"` puts the arrow above the leg, whose label goes
+  below, at the label's place along it. On a straight line with no label, `above` or `below` puts
   the arrow on that side of the page. `momside=left` or `momside=right` puts it on that side of the written
-  direction; on the label's side, move one of the two along the line with `pos=` or `mompos=`. Loops come below.
+  direction; on the label's side, it keeps clear of the label: on a straight line it moves along the line, on an arc it
+  goes beyond the label, and with `mompos=` it stays at that place, beyond the label. Loops come below.
+- The arrow keeps clear of vertices, of labels, of other lines and of other momentum arrows. Where its head or its
+  label would land on one, it goes to the first clear place: the other side of its line (out of an arc, past a label
+  there), then along its line. After `ladder`, `W2 mom=q` puts q on the far side of the second rung, away from the
+  first rung's W, and after `gt box`, `G mom=q` draws the arrow over G's label, clear of the box. An arrow that would
+  lie inside an arc too tight for it, within 4 px of the arc's centre, goes outside in the same way, or is drawn
+  straight inside the arc where nothing outside is clear. Where no place is clear of every line, it takes the one the
+  lines cross least. `momside=` keeps its side, and `mompos=` its place along the line.
 - `mompos=` moves it along the line, as a fraction from 0 to 1. It is about 30 px long where the line has room,
   and keeps clear of the line's ends and of the line's own arrowhead.
 - A leg is written left to right, or bottom to top when it points straight up or down, so its momentum arrow runs
@@ -151,9 +174,9 @@ b -> (1.5, -0.8) fermion "\mathbf{k}'-\mathbf{q}" below
 b -- a coulomb "v(\mathbf{q})" mom="\mathbf{q}"
 ```
 
-On a loop the arrow goes outside the loop, on its far half, away from the vertex and the lines there: halfway
-round when the label is inside or there is none, and a sixth of the way round from a label outside. Here the
-phonon of the Debye–Waller diagram carries q round its loop:
+On a loop the arrow goes outside the loop, on its far half, away from the vertex and the lines there: halfway round
+when the label is inside or there is none, and a sixth of the way round from a label outside. It stays there, whatever
+is in its way: `mompos=` and `momside=` move it. Here the phonon of the Debye–Waller diagram carries q round its loop:
 
 ```feynman source
 v at (0, 0) hatched "g^{DW}" pos=below
